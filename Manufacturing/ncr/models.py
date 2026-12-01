@@ -1,4 +1,4 @@
-
+from sqlalchemy.dialects.postgresql import JSONB
 import uuid
 from datetime import datetime, timezone
 
@@ -94,3 +94,45 @@ class Containment(Base):
         nullable=False,
         default=False
     )
+
+  
+# F-03: Root Cause Analysis
+class RCA(Base):
+    __tablename__ = "rca"
+
+    ncr_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ncr.ncr_id"),
+        primary_key=True
+    )
+
+    method: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    problem_statement: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    cause_chain: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False
+    )
+
+    root_cause_category: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    approved_by: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+  
