@@ -36,6 +36,6 @@ ncr/
 
 - **Language:** Python
 - **Version Control:** Git & GitHub
-- **Database:** SQLite
+- **Database:** PostgreSQL
 
 The project is to design a Non-conformance & CAPA management system within Quality Management.
