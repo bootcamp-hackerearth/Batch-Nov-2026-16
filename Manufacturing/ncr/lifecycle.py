@@ -1,4 +1,4 @@
-
+from ncr.audit import record_transition
 ALLOWED_TRANSITIONS = {
     "open": ["contained"],
     "contained": ["investigating"],
@@ -64,3 +64,38 @@ def validate_ncr_transition(
             )
 
     return True
+
+
+
+def transition_ncr(
+    ncr,
+    to_status,
+    *,
+    audit_logs=None,
+    actor="System",
+    **validation_options
+):
+    """Validate, update NCR status, and record the transition."""
+
+    validate_ncr_transition(
+        ncr.status,
+        to_status,
+        **validation_options
+    )
+
+    old_status = ncr.status
+
+    ncr.status = to_status
+
+    if audit_logs is not None:
+        record_transition(
+            logs=audit_logs,
+            entity="NCR",
+            entity_id=ncr.ncr_id,
+            from_status=old_status,
+            to_status=to_status,
+            actor=actor
+        )
+
+    return ncr
+

@@ -1,6 +1,4 @@
 
-from datetime import datetime, timezone
-
 from ncr.models import RCA
 
 
@@ -61,5 +59,4 @@ def create_rca(
         cause_chain=cause_chain,
         root_cause_category=root_cause_category,
         approved_by=approved_by,
-        approved_at=datetime.now(timezone.utc),
     )

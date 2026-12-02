@@ -1,4 +1,4 @@
-
+from config import REPEAT_WINDOW_DAYS
 from datetime import datetime, timedelta, timezone
 
 
@@ -21,7 +21,7 @@ def find_repeat_ncrs(
         return []
 
     reference_time = reference_time or datetime.now(timezone.utc)
-    cutoff_time = reference_time - timedelta(days=180)
+    cutoff_time = reference_time - timedelta(days=REPEAT_WINDOW_DAYS)
 
     rca_categories = {
         rca.ncr_id: rca.root_cause_category

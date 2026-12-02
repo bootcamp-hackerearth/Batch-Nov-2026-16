@@ -1,6 +1,4 @@
 
-from datetime import datetime, timezone
-
 from ncr.models import NCR
 
 
@@ -31,7 +29,7 @@ def create_ncr(
     serial_no=None,
     detected_at=None,
 ):
-    """Validate NCR details and create an NCR model instance."""
+    """Validate NCR details and create an NCR object."""
 
     if source not in ALLOWED_SOURCES:
         raise ValueError(f"Invalid NCR source: {source}")
@@ -54,7 +52,7 @@ def create_ncr(
     if not detected_by or not detected_by.strip():
         raise ValueError("Detected by is required")
 
-    return NCR(
+    ncr = NCR(
         source=source,
         item_id=item_id,
         lot_id=lot_id,
@@ -63,7 +61,9 @@ def create_ncr(
         severity=severity,
         description=description,
         detected_by=detected_by,
-        detected_at=detected_at or datetime.now(timezone.utc),
-        status="open",
-        repeat_flag=False,
     )
+
+    if detected_at is not None:
+        ncr.detected_at = detected_at
+
+    return ncr

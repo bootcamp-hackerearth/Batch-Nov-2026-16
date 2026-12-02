@@ -1,245 +1,99 @@
-from sqlalchemy.dialects.postgresql import JSONB
+
 import uuid
-from datetime import date,datetime, timezone
-
-from sqlalchemy import (
-    Boolean,
-    Date,
-    DateTime,
-    ForeignKey,
-    Integer,
-    Numeric,
-    String,
-    Text,
-    Uuid,
-)
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from datetime import datetime, timezone, date
 
 
-# Base class for all database models
-class Base(DeclarativeBase):
-    pass
+class NCR:
+    def __init__(
+        self,
+        source,
+        item_id,
+        severity,
+        description,
+        detected_by,
+        quantity,
+        lot_id=None,
+        serial_no=None
+    ):
+        self.ncr_id = str(uuid.uuid4())
+        self.source = source
+        self.item_id = item_id
+        self.severity = severity
+        self.description = description
+        self.detected_by = detected_by
+        self.quantity = quantity
+        self.lot_id = lot_id
+        self.serial_no = serial_no
+
+        self.status = "open"
+        self.repeat_flag = False
+        self.detected_at = datetime.now(timezone.utc)
 
 
-# F-01: Non-Conformance Report
-class NCR(Base):
-    __tablename__ = "ncr"
-
-    ncr_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
-    )
-
-    source: Mapped[str] = mapped_column(String(50), nullable=False)
-    item_id: Mapped[str] = mapped_column(String(100), nullable=False)
-
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True),
-        nullable=True
-    )
-
-    serial_no: Mapped[str | None] = mapped_column(
-        String(100),
-        nullable=True
-    )
-
-    quantity: Mapped[float] = mapped_column(
-        Numeric(12, 3),
-        nullable=False
-    )
-
-    severity: Mapped[str] = mapped_column(String(20), nullable=False)
-    description: Mapped[str] = mapped_column(Text, nullable=False)
-
-    status: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False,
-        default="open"
-    )
-
-    repeat_flag: Mapped[bool] = mapped_column(
-        Boolean,
-        nullable=False,
-        default=False
-    )
-
-    detected_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=lambda: datetime.now(timezone.utc)
-    )
-
-    detected_by: Mapped[str] = mapped_column(String(100), nullable=False)
+class Containment:
+    def __init__(self, ncr_id, action, owner, done_at=None, lot_hold=False):
+        self.ncr_id = ncr_id
+        self.action = action
+        self.owner = owner
+        self.done_at = done_at
+        self.lot_hold = lot_hold
 
 
-# F-02: Containment
-class Containment(Base):
-    __tablename__ = "containment"
-
-    ncr_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("ncr.ncr_id"),
-        primary_key=True
-    )
-
-    action: Mapped[str] = mapped_column(Text, nullable=False)
-    owner: Mapped[str] = mapped_column(String(100), nullable=False)
-
-    done_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
-
-    lot_hold: Mapped[bool] = mapped_column(
-        Boolean,
-        nullable=False,
-        default=False
-    )
-
-  
-# F-03: Root Cause Analysis
-class RCA(Base):
-    __tablename__ = "rca"
-
-    ncr_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("ncr.ncr_id"),
-        primary_key=True
-    )
-
-    method: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
-    )
-
-    problem_statement: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
-    )
-
-    cause_chain: Mapped[list[str]] = mapped_column(
-        JSONB,
-        nullable=False
-    )
-
-    root_cause_category: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
-    )
-
-    approved_by: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
-    )
-
-    approved_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False
-    )
+class RCA:
+    def __init__(
+        self,
+        ncr_id,
+        method,
+        problem_statement,
+        cause_chain,
+        root_cause_category,
+        approved_by,
+        approved_at=None
+    ):
+        self.ncr_id = ncr_id
+        self.method = method
+        self.problem_statement = problem_statement
+        self.cause_chain = cause_chain
+        self.root_cause_category = root_cause_category
+        self.approved_by = approved_by
+        self.approved_at = approved_at or datetime.now(timezone.utc)
 
 
-# F-04 and F-05: Corrective and Preventive Actions
-class CAPA(Base):
-    __tablename__ = "capa"
-
-    capa_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
-    )
-
-    ncr_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("ncr.ncr_id"),
-        nullable=False
-    )
-
-    type: Mapped[str] = mapped_column(
-        String(20),
-        nullable=False
-    )
-
-    action: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
-    )
-
-    owner: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False
-    )
-
-    due_date: Mapped[date] = mapped_column(
-        Date,
-        nullable=False
-    )
-
-    status: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False
-    )
-
-    implemented_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
-
-    effectiveness_check_due: Mapped[date | None] = mapped_column(
-        Date,
-        nullable=True
-    )
-
-    effectiveness_result: Mapped[str | None] = mapped_column(
-        String(30),
-        nullable=True
-    )
-
-    evidence_ref: Mapped[str | None] = mapped_column(
-        Text,
-        nullable=True
-    )
+class CAPA:
+    def __init__(
+        self,
+        ncr_id,
+        action_type,
+        action,
+        owner,
+        due_date,
+        capa_id=None
+    ):
+        self.capa_id = capa_id or str(uuid.uuid4())
+        self.ncr_id = ncr_id
+        self.type = action_type
+        self.action = action
+        self.owner = owner
+        self.due_date = due_date
+        self.status = "open"
+        self.implemented_at = None
+        self.effectiveness_check_due = None
+        self.effectiveness_result = None
+        self.evidence_ref = None
 
 
-# F-08: Audit Trail / Transition Log
-class TransitionLog(Base):
-    __tablename__ = "transition_log"
-
-    id: Mapped[int] = mapped_column(
-        Integer,
-        primary_key=True,
-        autoincrement=True
-    )
-
-    entity: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False
-    )
-
-    entity_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        nullable=False
-    )
-
-    from_status: Mapped[str | None] = mapped_column(
-        String(30),
-        nullable=True
-    )
-
-    to_status: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False
-    )
-
-    actor: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False
-    )
-
-    at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=lambda: datetime.now(timezone.utc)
-    )
-
-  
+class TransitionLog:
+    def __init__(
+        self,
+        entity,
+        entity_id,
+        from_status,
+        to_status,
+        actor
+    ):
+        self.entity = entity
+        self.entity_id = entity_id
+        self.from_status = from_status
+        self.to_status = to_status
+        self.actor = actor
+        self.at = datetime.now(timezone.utc)
