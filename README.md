@@ -27,7 +27,7 @@
 
 
 ## Project Structure
-
+``` text
 mfg-cp-04/
 │
 ├── README.md
@@ -67,6 +67,7 @@ mfg-cp-04/
     │
     └── data/
          └── synthetic_ncrs.csv
+```
 
 # Technology Stack
 - Programming Language: Python
