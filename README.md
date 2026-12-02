@@ -17,7 +17,7 @@
 - F-03 RCA
 - F-04 CAPA
 - F-05 Effectiveness
-- F-06 Closure
+- F-06 Closure  
 - F-07 Repeat Detection
 - F-08 Audit Trail
 
@@ -27,3 +27,48 @@
 
 
 ## Project Structure
+
+mfg-cp-04/
+│
+├── README.md
+├── requirements.txt
+├── .gitignore
+|
+├── ncr/
+|   │
+│   ├── intake/
+│   │   └── ncr.py
+│   │
+│   ├── containment/
+│   │   ├── containment.py
+│   │   └── hold.py
+│   │
+│   ├── rca/
+│   │   └── rca.py
+│   │
+│   ├── capa/
+│   │   ├── capa.py
+│   │   └── effectiveness.py
+│   │
+│   ├── lifecycle/
+│   │   ├── transitions.py
+│   │   └── closure.py
+│   │
+│   ├── repeats/
+│   │   └── detect.py
+│   │
+│   └── audit/
+    │     └── log.py
+    │
+    ├── api/
+    │    └── cli.py
+    │
+    ├── tests/
+    │
+    └── data/
+         └── synthetic_ncrs.csv
+
+# Technology Stack
+- Programming Language: Python
+- Data Storage: CSV/JSON (if this is what we implement)
+- Testing: pytest
