@@ -1,5 +1,5 @@
 ### F-01: Non-conformance report (NCR)
-As a quality engineer, I want to raise a non-conformance report (NCR).
+As a user, I want to raise a non-conformance report (NCR).
 - An NCR has source (incoming, in_process, final, customer, audit), item_id, lot_id or serial_no, quantity, description, severity (minor, major, critical), detected_by and detected_at.
 - Severity critical requires an immediate notification to the quality manager (R-01).
 - AC-01: Given a critical non-conformance is raised, when saved, then the quality manager is notified immediately and the lot is held.
