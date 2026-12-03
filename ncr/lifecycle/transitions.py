@@ -1,4 +1,3 @@
-from ncr.models import Status
 from ncr.lifecycle.closure import ClosureFacts, failed_closure_conditions
 from ncr.models import NCR,Status
 from typing import Optional
