@@ -74,3 +74,35 @@ class RCA:
     root_cause_category: RootCauseCategory
     approved_by: str
     approved_at: datetime
+
+class CapaType(str, Enum):
+    CORRECTIVE = "corrective"
+    PREVENTIVE = "preventive"
+
+
+class CapaStatus(str, Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    IMPLEMENTED = "implemented"
+    VERIFIED = "verified"
+    CLOSED = "closed"
+
+
+class EffectivenessResult(str, Enum):
+    EFFECTIVE = "effective"
+    NOT_EFFECTIVE = "not_effective"
+
+
+@dataclass
+class CAPA:
+    capa_id: UUID
+    ncr_id: UUID
+    type: CapaType
+    action: str
+    owner: str
+    due_date: date
+    status: CapaStatus
+    implemented_at: Optional[datetime]
+    effectiveness_check_due: date
+    effectiveness_result: Optional[EffectivenessResult]
+    evidence_ref: Optional[str]
