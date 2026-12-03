@@ -1,0 +1,5 @@
+Python is a popular programming language. Python is easy to learn and easy to use.
+
+Programming helps solve problems. Python is used in web development, automation, data analysis and machine learning.
+
+Learning Python requires practice. Regular practice helps improve programming skills.
