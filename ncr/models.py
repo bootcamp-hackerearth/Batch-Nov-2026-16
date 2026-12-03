@@ -106,3 +106,17 @@ class CAPA:
     effectiveness_check_due: date
     effectiveness_result: Optional[EffectivenessResult]
     evidence_ref: Optional[str]
+
+class Entity(str, Enum):
+    NCR = "ncr"
+    CAPA = "capa"
+
+@dataclass
+class TransitionLog:
+    id: int
+    entity: Entity
+    entity_id: UUID
+    from_status: str
+    to_status: str
+    actor: str
+    at: datetime
