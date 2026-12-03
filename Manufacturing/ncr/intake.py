@@ -1,5 +1,7 @@
 
 from ncr.models import NCR
+from ncr.notifications import notify_quality_manager
+from ncr.containment import create_automatic_lot_hold
 
 
 ALLOWED_SOURCES = {
@@ -16,6 +18,9 @@ ALLOWED_SEVERITIES = {
     "critical",
 }
 
+# Stores automatic lot-hold containment records.
+AUTOMATIC_HOLDS = []
+
 
 def create_ncr(
     *,
@@ -28,8 +33,9 @@ def create_ncr(
     lot_id=None,
     serial_no=None,
     detected_at=None,
+    notifications=None,
 ):
-    """Validate NCR details and create an NCR object."""
+    """Validate NCR details, create NCR, notify and apply critical lot hold."""
 
     if source not in ALLOWED_SOURCES:
         raise ValueError(f"Invalid NCR source: {source}")
@@ -65,5 +71,14 @@ def create_ncr(
 
     if detected_at is not None:
         ncr.detected_at = detected_at
+
+    # Notify the Quality Manager for critical NCRs.
+    notify_quality_manager(ncr, notifications)
+
+    # Automatically place critical NCR lots on hold.
+    automatic_hold = create_automatic_lot_hold(ncr)
+
+    if automatic_hold is not None:
+        AUTOMATIC_HOLDS.append(automatic_hold)
 
     return ncr

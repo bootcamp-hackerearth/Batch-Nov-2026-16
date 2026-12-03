@@ -1,5 +1,6 @@
 
 import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timezone, date
 
 
@@ -80,20 +81,27 @@ class CAPA:
         self.effectiveness_check_due = None
         self.effectiveness_result = None
         self.evidence_ref = None
+        self.approved_by = None
+        self.approved_at = None
+        
 
-
+@dataclass(frozen=True)
 class TransitionLog:
-    def __init__(
-        self,
-        entity,
-        entity_id,
-        from_status,
-        to_status,
-        actor
-    ):
-        self.entity = entity
-        self.entity_id = entity_id
-        self.from_status = from_status
-        self.to_status = to_status
-        self.actor = actor
-        self.at = datetime.now(timezone.utc)
+    entity: str
+    entity_id: str
+    from_status: str
+    to_status: str
+    actor: str
+    at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+
+class Notification:
+    def __init__(self, ncr_id, recipient, message):
+        self.notification_id = str(uuid.uuid4())
+        self.ncr_id = ncr_id
+        self.recipient = recipient
+        self.message = message
+        self.created_at = datetime.now(timezone.utc)
+        self.read = False        
