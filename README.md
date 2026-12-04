@@ -39,3 +39,17 @@ ncr/
 - **Database:** PostgreSQL
 
 The project is to design a Non-conformance & CAPA management system within Quality Management.
+
+## Testing
+
+This project uses pytest for unit testing and pytest-cov for code coverage.
+
+```bash
+python -m pytest ncr/tests/ -v
+```
+
+### Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
