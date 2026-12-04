@@ -1,0 +1,7 @@
+Rahul,95
+Priya,85
+Amit,72
+Neha,55
+InvalidRecord
+John,abc
+Rohit,105

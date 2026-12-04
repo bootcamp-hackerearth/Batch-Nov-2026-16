@@ -1,0 +1,38 @@
+[
+    {
+        "name": "Rahul",
+        "score": 95,
+        "grade": "A",
+        "tags": []
+    },
+    {
+        "name": "Priya",
+        "score": 85,
+        "grade": "B",
+        "tags": []
+    },
+    {
+        "name": "Amit",
+        "score": 72,
+        "grade": "C",
+        "tags": []
+    },
+    {
+        "name": "Neha",
+        "score": 55,
+        "grade": "F",
+        "tags": []
+    },
+    {
+        "name": "Rohit",
+        "score": 80,
+        "grade": "B",
+        "tags": []
+    },
+    {
+        "name": "Eve",
+        "score": 85.0,
+        "grade": "B",
+        "tags": []
+    }
+]
