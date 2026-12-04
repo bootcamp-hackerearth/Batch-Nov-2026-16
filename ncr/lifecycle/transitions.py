@@ -1,6 +1,7 @@
 from ncr.lifecycle.closure import ClosureFacts, failed_closure_conditions
-from ncr.models import NCR,Status
+from ncr.models import NCR, Status, Entity
 from typing import Optional
+from ncr.audit.log import AuditLog
 
 ALLOWED = {
     Status.OPEN: [Status.CONTAINED],
@@ -23,3 +24,38 @@ def lifecycle_transition_check(ncr:NCR,target:Status,closure: Optional[ClosureFa
             return 422
 
     return None #The NCR status transition is allowed, it should be written to the transition_log and update the NCR status.
+
+def transition_ncr(
+    ncr: NCR,
+    target: Status,
+    actor: str,
+    audit_log: AuditLog,
+    closure: Optional[ClosureFacts] = None,
+) -> Optional[int]:
+    """
+    Validate and perform an NCR status transition.
+    Records the transition in the audit log before updating the NCR status.
+    Returns None on success, or a rejection code on failure.
+    """
+
+    if not actor.strip():
+        raise ValueError("actor cannot be empty")
+
+    error_code = lifecycle_transition_check(ncr, target, closure)
+
+    if error_code is not None:
+        return error_code
+
+    from_status = ncr.status
+
+    audit_log.record_transition(
+        entity=Entity.NCR,
+        entity_id=ncr.ncr_id,
+        from_status=from_status.value,
+        to_status=target.value,
+        actor=actor,
+    )
+
+    ncr.status = target
+
+    return None
