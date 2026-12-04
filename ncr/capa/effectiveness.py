@@ -1,6 +1,6 @@
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Tuple
+from typing import Tuple, Optional
 from ncr.models import CAPA, CapaStatus, EffectivenessResult, Entity, Status, NCR
 from ncr.audit.log import AuditLog
 from ncr.lifecycle.transitions import transition_ncr
@@ -65,3 +65,20 @@ def verify_capa(
             raise ValueError(f"NCR cannot be reopened (rejected with code {code})")
 
     return updated
+
+def create_effectiveness_reminder(capa: CAPA) -> Optional[str]:
+    today = datetime.now(timezone.utc).date()
+
+    if capa.status != CapaStatus.IMPLEMENTED:
+        return None
+
+    if capa.effectiveness_check_due > today:
+        return None
+
+    if capa.effectiveness_result is not None:
+        return None
+
+    return (
+        f"Reminder: Effectiveness check for CAPA {capa.capa_id} "
+        f"is due on {capa.effectiveness_check_due}."
+    )
