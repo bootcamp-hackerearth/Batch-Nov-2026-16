@@ -1,9 +1,13 @@
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_DAYS
 from ncr.models import CAPA, RCA, CapaStatus, CapaType, Entity
 from ncr.audit.log import AuditLog
+from typing import Optional
+
+class CapaValidationError(ValueError):
+    status_code = 422
 
 def create_capa(
     rca: RCA,
@@ -19,6 +23,9 @@ def create_capa(
     after the RCA approval. Until the CAPA is implemented, the effectiveness
     check is planned for 90 days after the due date.
     """
+
+    if rca is None:
+        raise CapaValidationError("CAPA cannot be created without an approved RCA")
 
     if not rca.approved_by.strip():
         raise ValueError("RCA must be approved before creating a CAPA") #rca must be approved before creating capa: R-03
@@ -84,4 +91,20 @@ def mark_implemented(capa: CAPA, implemented_at: datetime, actor: str, audit_log
         status=CapaStatus.IMPLEMENTED,
         implemented_at=implemented_at,
         effectiveness_check_due=implemented_at.date() + timedelta(days=EFFECTIVENESS_DAYS),
+    )
+
+def escalate_overdue_capa(capa: CAPA) -> Optional[str]:
+    today = datetime.now(timezone.utc).date()
+
+    if capa.status != CapaStatus.OPEN:
+        return None
+
+    if capa.due_date >= today:
+        return None
+
+    return (
+        f"ESCALATION: CAPA {capa.capa_id} is overdue. "
+        f"Owner: {capa.owner}. "
+        f"Due date: {capa.due_date}. "
+        "Action: Escalate to the Quality Manager."
     )
