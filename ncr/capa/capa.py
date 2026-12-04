@@ -2,7 +2,8 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_DAYS
-from ncr.models import CAPA, RCA, CapaStatus, CapaType
+from ncr.models import CAPA, RCA, CapaStatus, CapaType, Entity
+from ncr.audit.log import AuditLog
 
 def create_capa(
     rca: RCA,
@@ -18,6 +19,13 @@ def create_capa(
     after the RCA approval. Until the CAPA is implemented, the effectiveness
     check is planned for 90 days after the due date.
     """
+
+    if not rca.approved_by.strip():
+        raise ValueError("RCA must be approved before creating a CAPA") #rca must be approved before creating capa: R-03
+
+    if rca.approved_at.tzinfo is None or rca.approved_at.utcoffset() is None:
+        raise ValueError("RCA approval timestamp must be timezone-aware")
+    
     if not action.strip():
         raise ValueError("CAPA action cannot be empty")
 
@@ -50,15 +58,26 @@ def create_capa(
     )
 
 
-def mark_implemented(capa: CAPA, implemented_at: datetime) -> CAPA:
+def mark_implemented(capa: CAPA, implemented_at: datetime, actor: str, audit_log: AuditLog) -> CAPA:
     """
     Record that a CAPA was implemented (F-04).
 
     Returns a copy with the status set to implemented and the effectiveness
     check due 90 days after implementation.
     """
+    if not actor.strip():
+        raise ValueError("actor cannot be empty")
+    
     if implemented_at.tzinfo is None or implemented_at.utcoffset() is None:
         raise ValueError("implemented_at must be timezone-aware")
+
+    audit_log.record_transition(
+        entity=Entity.CAPA,
+        entity_id=capa.capa_id,
+        from_status=capa.status.value,
+        to_status=CapaStatus.IMPLEMENTED.value,
+        actor=actor,
+    )
 
     return replace(
         capa,
