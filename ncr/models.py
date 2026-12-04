@@ -26,3 +26,23 @@ class Containment:
         self.owner = owner
         self.done_at = done_at
         self.lot_hold = lot_hold
+
+
+class RCA:
+    def __init__(
+        self,
+        ncr_id,
+        method,
+        problem_statement,
+        cause_chain,
+        root_cause_category,
+        approved_by,
+        approved_at
+    ):
+        self.ncr_id = ncr_id
+        self.method = method
+        self.problem_statement = problem_statement
+        self.cause_chain = cause_chain
+        self.root_cause_category = root_cause_category
+        self.approved_by = approved_by
+        self.approved_at = approved_at
