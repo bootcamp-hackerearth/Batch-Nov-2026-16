@@ -38,7 +38,10 @@ def raise_ncr(source: Source,
 
     actions: List[str] = []
     if severity == Severity.CRITICAL:
-        actions.append("Notify the quality manager within 1 minute (R-01)")
+        actions.append(
+            f"ALERT: Critical NCR {ncr.ncr_id}. "
+            "Notify the quality manager within 1 minute (R-01)."
+        )
         if lot_id is not None:
             actions.append(f"Place lot {lot_id} on hold (R-01)")
         else:
