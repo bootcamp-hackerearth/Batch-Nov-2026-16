@@ -1,0 +1,4 @@
+Python is easy to learn.
+Generators save memory.
+Files can contain large amounts of data.
+Reading line by line is efficient.
