@@ -1,9 +1,8 @@
 from datetime import datetime, timezone
-from uuid import UUID
-from ncr.models import RCA, Method, RootCauseCategory
+from ncr.models import RCA, Method, RootCauseCategory, NCR
 
 def add_rca(
-    ncr_id: UUID,
+    ncr:NCR,
     method: Method,
     problem_statement: str,
     cause_chain: list[str],
@@ -20,6 +19,9 @@ def add_rca(
 
     if not approved_by.strip():
         raise ValueError("Approver cannot be empty")
+
+    if approved_by.strip().casefold() == ncr.detected_by.strip().casefold():
+        raise ValueError("NCR raiser cannot approve the RCA") #ncr raiser cannot be the approver : R-03
 
     if method not in (Method.FIVE_WHY, Method.FISHBONE):
         raise ValueError("Invalid RCA method")
@@ -38,7 +40,7 @@ def add_rca(
         raise ValueError("Invalid root cause category")
 
     return RCA(
-        ncr_id=ncr_id,
+        ncr_id=ncr.ncr_id,
         method=method,
         problem_statement=problem_statement,
         cause_chain=cause_chain,
