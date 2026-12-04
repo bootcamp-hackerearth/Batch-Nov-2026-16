@@ -1,0 +1,68 @@
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+from uuid import uuid4
+from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_DAYS
+from ncr.models import CAPA, RCA, CapaStatus, CapaType
+
+def create_capa(
+    rca: RCA,
+    capa_type: CapaType,
+    action: str,
+    owner: str,
+    due_date: date,
+) -> CAPA:
+    """
+    Create a CAPA for an approved RCA (F-04).
+
+    The due date can be at most 30 days (corrective) or 60 days (preventive)
+    after the RCA approval. Until the CAPA is implemented, the effectiveness
+    check is planned for 90 days after the due date.
+    """
+    if not action.strip():
+        raise ValueError("CAPA action cannot be empty")
+
+    if not owner.strip():
+        raise ValueError("CAPA owner cannot be empty")
+
+    if capa_type == CapaType.CORRECTIVE:
+        max_days = CORRECTIVE_DUE_DAYS
+    else:
+        max_days = PREVENTIVE_DUE_DAYS
+
+    latest_due_date = rca.approved_at.date() + timedelta(days=max_days)
+    if due_date > latest_due_date:
+        raise ValueError(
+            f"{capa_type.value} CAPA due_date cannot be later than {latest_due_date}"
+        )
+
+    return CAPA(
+        capa_id=uuid4(),
+        ncr_id=rca.ncr_id,
+        type=capa_type,
+        action=action,
+        owner=owner,
+        due_date=due_date,
+        status=CapaStatus.OPEN,
+        implemented_at=None,
+        effectiveness_check_due=due_date + timedelta(days=EFFECTIVENESS_DAYS),
+        effectiveness_result=None,
+        evidence_ref=None,
+    )
+
+
+def mark_implemented(capa: CAPA, implemented_at: datetime) -> CAPA:
+    """
+    Record that a CAPA was implemented (F-04).
+
+    Returns a copy with the status set to implemented and the effectiveness
+    check due 90 days after implementation.
+    """
+    if implemented_at.tzinfo is None or implemented_at.utcoffset() is None:
+        raise ValueError("implemented_at must be timezone-aware")
+
+    return replace(
+        capa,
+        status=CapaStatus.IMPLEMENTED,
+        implemented_at=implemented_at,
+        effectiveness_check_due=implemented_at.date() + timedelta(days=EFFECTIVENESS_DAYS),
+    )
