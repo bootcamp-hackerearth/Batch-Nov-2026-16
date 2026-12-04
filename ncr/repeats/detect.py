@@ -39,3 +39,11 @@ def detect_repeats(new_ncr: NCR,
     for ncr in [new_ncr]+repeats:
         flagged.append(replace(ncr, repeat_flag=True))
     return flagged
+
+def systemic_review_list(ncrs: List[NCR]) -> List[NCR]:
+    """Repeat NCRs listed on the systemic review report (F-07), oldest first."""
+    repeats: List[NCR] = []
+    for ncr in ncrs:
+        if ncr.repeat_flag:
+            repeats.append(ncr)
+    return sorted(repeats, key=lambda ncr: ncr.detected_at)
