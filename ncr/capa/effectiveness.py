@@ -1,8 +1,9 @@
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Tuple
-from ncr.models import CAPA, CapaStatus, EffectivenessResult, Entity
+from ncr.models import CAPA, CapaStatus, EffectivenessResult, Entity, Status, NCR
 from ncr.audit.log import AuditLog
+from ncr.lifecycle.transitions import transition_ncr
 
 def record_effectiveness(
     capa: CAPA,
@@ -43,3 +44,24 @@ def record_effectiveness(
 
     updated = replace(capa, effectiveness_result=result, evidence_ref=evidence_ref, status=status)
     return updated, result == EffectivenessResult.NOT_EFFECTIVE
+
+def verify_capa(
+    ncr: NCR,
+    capa: CAPA,
+    result: EffectivenessResult,
+    evidence_ref: str,
+    actor: str,
+    audit_log: AuditLog,
+) -> CAPA:
+    """
+    Record the effectiveness result and enforce R-05.
+    A not_effective result moves the NCR back to investigating for a new RCA.
+    """
+    updated, reopen = record_effectiveness(capa, result, evidence_ref, actor, audit_log)
+
+    if reopen:
+        code = transition_ncr(ncr, Status.INVESTIGATING, actor, audit_log)
+        if code is not None:
+            raise ValueError(f"NCR cannot be reopened (rejected with code {code})")
+
+    return updated
