@@ -1,7 +1,49 @@
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone
+
+
+# Allowed NCR values
+ALLOWED_SOURCES = {
+    "incoming",
+    "in_process",
+    "final",
+    "customer",
+    "audit",
+}
+
+ALLOWED_SEVERITIES = {
+    "minor",
+    "major",
+    "critical",
+}
+
+# Allowed RCA values
+ALLOWED_RCA_METHODS = {
+    "5why",
+    "fishbone",
+}
+
+ALLOWED_ROOT_CAUSE_CATEGORIES = {
+    "man",
+    "machine",
+    "material",
+    "method",
+    "measurement",
+    "environment",
+}
+
+# Allowed CAPA values
+ALLOWED_CAPA_TYPES = {
+    "corrective",
+    "preventive",
+}
+
+ALLOWED_EFFECTIVENESS_RESULTS = {
+    "effective",
+    "not_effective",
+}
 
 
 class NCR:
@@ -16,6 +58,13 @@ class NCR:
         lot_id=None,
         serial_no=None
     ):
+        # Validate fixed-value fields
+        if source not in ALLOWED_SOURCES:
+            raise ValueError("Invalid NCR source")
+
+        if severity not in ALLOWED_SEVERITIES:
+            raise ValueError("Invalid NCR severity")
+
         self.ncr_id = str(uuid.uuid4())
         self.source = source
         self.item_id = item_id
@@ -51,6 +100,13 @@ class RCA:
         approved_by,
         approved_at=None
     ):
+        # Validate fixed-value fields
+        if method not in ALLOWED_RCA_METHODS:
+            raise ValueError("Invalid RCA method")
+
+        if root_cause_category not in ALLOWED_ROOT_CAUSE_CATEGORIES:
+            raise ValueError("Invalid root cause category")
+
         self.ncr_id = ncr_id
         self.method = method
         self.problem_statement = problem_statement
@@ -70,6 +126,10 @@ class CAPA:
         due_date,
         capa_id=None
     ):
+        # Validate fixed-value field
+        if action_type not in ALLOWED_CAPA_TYPES:
+            raise ValueError("Invalid CAPA type")
+
         self.capa_id = capa_id or str(uuid.uuid4())
         self.ncr_id = ncr_id
         self.type = action_type
@@ -83,7 +143,7 @@ class CAPA:
         self.evidence_ref = None
         self.approved_by = None
         self.approved_at = None
-        
+
 
 @dataclass(frozen=True)
 class TransitionLog:
@@ -104,4 +164,4 @@ class Notification:
         self.recipient = recipient
         self.message = message
         self.created_at = datetime.now(timezone.utc)
-        self.read = False        
+        self.read = False
