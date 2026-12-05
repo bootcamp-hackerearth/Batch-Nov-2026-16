@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from ncr.models import RCA, Method, RootCauseCategory, NCR
+from ncr.exceptions import DomainError
 
 def add_rca(
     ncr:NCR,
@@ -21,7 +22,7 @@ def add_rca(
         raise ValueError("Approver cannot be empty")
 
     if approved_by.strip().casefold() == ncr.detected_by.strip().casefold():
-        raise ValueError("NCR raiser cannot approve the RCA") #ncr raiser cannot be the approver : R-03
+        raise DomainError("RCA approver cannot be the person who detected the NCR") #ncr raiser cannot be the approver : R-03
 
     if method not in (Method.FIVE_WHY, Method.FISHBONE):
         raise ValueError("Invalid RCA method")

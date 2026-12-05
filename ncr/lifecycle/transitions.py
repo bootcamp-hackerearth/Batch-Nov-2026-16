@@ -1,5 +1,5 @@
 from ncr.lifecycle.closure import ClosureFacts, failed_closure_conditions
-from ncr.models import NCR, Status, Entity
+from ncr.models import NCR, Status, Entity, Containment
 from typing import Optional
 from ncr.audit.log import AuditLog
 
@@ -11,7 +11,7 @@ ALLOWED = {
     Status.VERIFYING: [Status.CLOSED, Status.INVESTIGATING],
 }
 
-def lifecycle_transition_check(ncr:NCR,target:Status,closure: Optional[ClosureFacts]=None):
+def lifecycle_transition_check(ncr:NCR,target:Status,closure: Optional[ClosureFacts]=None,containment: Optional[Containment] = None):
     """
     Returns None if the NCR status transition is allowed, else rejection code 409 or 422
     """
@@ -23,6 +23,10 @@ def lifecycle_transition_check(ncr:NCR,target:Status,closure: Optional[ClosureFa
         if closure is None or failed_closure_conditions(closure):
             return 422
 
+    if target == Status.CONTAINED:
+        if (containment is None or containment.ncr_id != ncr.ncr_id or containment.done_at is None):
+            return 422
+
     return None #The NCR status transition is allowed, it should be written to the transition_log and update the NCR status.
 
 def transition_ncr(
@@ -31,6 +35,7 @@ def transition_ncr(
     actor: str,
     audit_log: AuditLog,
     closure: Optional[ClosureFacts] = None,
+    containment: Optional[Containment] = None
 ) -> Optional[int]:
     """
     Validate and perform an NCR status transition.
@@ -41,7 +46,7 @@ def transition_ncr(
     if not actor.strip():
         raise ValueError("actor cannot be empty")
 
-    error_code = lifecycle_transition_check(ncr, target, closure)
+    error_code = lifecycle_transition_check(ncr=ncr,target=target,closure=closure,containment=containment)
 
     if error_code is not None:
         return error_code

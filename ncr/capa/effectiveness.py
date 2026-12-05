@@ -4,6 +4,7 @@ from typing import Tuple, Optional
 from ncr.models import CAPA, CapaStatus, EffectivenessResult, Entity, Status, NCR
 from ncr.audit.log import AuditLog
 from ncr.lifecycle.transitions import transition_ncr
+from ncr.exceptions import DomainError
 
 def record_effectiveness(
     capa: CAPA,
@@ -18,6 +19,9 @@ def record_effectiveness(
     """
     if capa.status != CapaStatus.IMPLEMENTED:
         raise ValueError("CAPA must be implemented before the effectiveness check")
+
+    if capa.effectiveness_result is not None:
+        raise DomainError("Effectiveness result has already been recorded")
 
     if datetime.now(timezone.utc).date() < capa.effectiveness_check_due:
         raise ValueError("Effectiveness check is not due yet")

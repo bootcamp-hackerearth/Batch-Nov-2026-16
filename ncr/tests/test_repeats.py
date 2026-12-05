@@ -107,3 +107,36 @@ def test_systemic_review_list_returns_oldest_first(sample_ncr):
     result = systemic_review_list([newer, older])
 
     assert result == [older, newer]
+
+def test_new_ncr_already_present_in_records_is_skipped(sample_ncr):
+    new_ncr = sample_ncr
+    now = datetime.now(timezone.utc)
+    new_ncr.detected_at = now
+
+    existing_record = replace(
+        sample_ncr,
+        detected_at=now - timedelta(days=5),
+    )
+
+    valid_repeat = replace(
+        sample_ncr,
+        ncr_id=uuid4(),
+        detected_at=now - timedelta(days=10),
+    )
+
+    records = [
+        (existing_record, RootCauseCategory.MACHINE),
+        (valid_repeat, RootCauseCategory.MACHINE),
+    ]
+
+    flagged = detect_repeats(
+        new_ncr=new_ncr,
+        category=RootCauseCategory.MACHINE,
+        ncr_records=records,
+    )
+
+    assert len(flagged) == 2
+    assert [ncr.ncr_id for ncr in flagged] == [
+        new_ncr.ncr_id,
+        valid_repeat.ncr_id,
+    ]

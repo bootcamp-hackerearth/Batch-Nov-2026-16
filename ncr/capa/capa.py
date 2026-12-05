@@ -5,9 +5,10 @@ from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_D
 from ncr.models import CAPA, RCA, CapaStatus, CapaType, Entity
 from ncr.audit.log import AuditLog
 from typing import Optional
+from ncr.exceptions import DomainError
 
-class CapaValidationError(ValueError):
-    status_code = 422
+# class CapaValidationError(ValueError):
+#     status_code = 422
 
 def create_capa(
     rca: RCA,
@@ -25,10 +26,10 @@ def create_capa(
     """
 
     if rca is None:
-        raise CapaValidationError("CAPA cannot be created without an approved RCA")
+        raise DomainError("CAPA cannot be created without an approved RCA")
 
     if not rca.approved_by.strip():
-        raise ValueError("RCA must be approved before creating a CAPA") #rca must be approved before creating capa: R-03
+        raise DomainError("RCA must be approved before creating a CAPA") #rca must be approved before creating capa: R-03
 
     if rca.approved_at.tzinfo is None or rca.approved_at.utcoffset() is None:
         raise ValueError("RCA approval timestamp must be timezone-aware")
@@ -46,7 +47,7 @@ def create_capa(
 
     latest_due_date = rca.approved_at.date() + timedelta(days=max_days)
     if due_date > latest_due_date:
-        raise ValueError(
+        raise DomainError(
             f"{capa_type.value} CAPA due_date cannot be later than {latest_due_date}"
         )
 

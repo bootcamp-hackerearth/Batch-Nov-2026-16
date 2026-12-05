@@ -1,10 +1,11 @@
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone, datetime
 import pytest
-from ncr.capa.capa import create_capa, mark_implemented, escalate_overdue_capa, CapaValidationError
+from ncr.capa.capa import create_capa, mark_implemented, escalate_overdue_capa, DomainError
 from ncr.models import CapaType, CapaStatus
+from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS
 
 def test_create_capa_without_rca_returns_422_validation_error():
-    with pytest.raises(CapaValidationError) as exc_info:
+    with pytest.raises(DomainError,match="CAPA cannot be created without an approved RCA") as exc_info:
         create_capa(
             rca=None,
             capa_type=CapaType.CORRECTIVE,
@@ -34,7 +35,7 @@ def test_create_capa_with_approved_rca(sample_rca):
 def test_create_capa_with_unapproved_rca_fails(sample_rca):
     sample_rca.approved_by = ""
 
-    with pytest.raises(ValueError, match="RCA must be approved"):
+    with pytest.raises(DomainError, match="RCA must be approved before creating a CAPA"):
         create_capa(
             rca=sample_rca,
             capa_type=CapaType.CORRECTIVE,
@@ -88,3 +89,95 @@ def test_non_open_capa_is_not_escalated(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
 
     assert escalate_overdue_capa(sample_capa) is None
+
+
+def test_create_capa_rejects_naive_rca_approval_timestamp(sample_rca):
+    sample_rca.approved_at = datetime.now()
+
+    with pytest.raises(ValueError, match="RCA approval timestamp must be timezone-aware"):
+        create_capa(
+            rca=sample_rca,
+            capa_type=CapaType.CORRECTIVE,
+            action="Correct machine alignment",
+            owner="Quality Engineer",
+            due_date=sample_rca.approved_at.date(),
+        )
+
+
+def test_create_capa_rejects_empty_action(sample_rca):
+    with pytest.raises(ValueError, match="CAPA action cannot be empty"):
+        create_capa(
+            rca=sample_rca,
+            capa_type=CapaType.CORRECTIVE,
+            action="   ",
+            owner="Quality Engineer",
+            due_date=sample_rca.approved_at.date(),
+        )
+
+
+def test_create_capa_rejects_empty_owner(sample_rca):
+    with pytest.raises(ValueError, match="CAPA owner cannot be empty"):
+        create_capa(
+            rca=sample_rca,
+            capa_type=CapaType.CORRECTIVE,
+            action="Correct machine alignment",
+            owner="   ",
+            due_date=sample_rca.approved_at.date(),
+        )
+
+def test_create_preventive_capa(sample_rca):
+    due_date = (
+        sample_rca.approved_at.date()
+        + timedelta(days=PREVENTIVE_DUE_DAYS)
+    )
+
+    capa = create_capa(
+        rca=sample_rca,
+        capa_type=CapaType.PREVENTIVE,
+        action="Introduce preventive machine inspections",
+        owner="Quality Engineer",
+        due_date=due_date,
+    )
+
+    assert capa.type == CapaType.PREVENTIVE
+    assert capa.due_date == due_date
+    assert capa.status == CapaStatus.OPEN
+
+def test_create_capa_rejects_due_date_beyond_limit(sample_rca):
+    due_date = (
+        sample_rca.approved_at.date()
+        + timedelta(days=CORRECTIVE_DUE_DAYS + 1)
+    )
+
+    with pytest.raises(DomainError, match="CAPA due_date cannot be later"):
+        create_capa(
+            rca=sample_rca,
+            capa_type=CapaType.CORRECTIVE,
+            action="Correct machine alignment",
+            owner="Quality Engineer",
+            due_date=due_date,
+        )
+
+def test_mark_implemented_rejects_empty_actor(
+    sample_capa,
+    audit_log,
+):
+    with pytest.raises(ValueError, match="actor cannot be empty"):
+        mark_implemented(
+            capa=sample_capa,
+            implemented_at=datetime.now(timezone.utc),
+            actor="   ",
+            audit_log=audit_log,
+        )
+
+def test_mark_implemented_rejects_naive_timestamp(
+    sample_capa,
+    audit_log,
+):
+    with pytest.raises(ValueError, match="implemented_at must be timezone-aware"):
+        mark_implemented(
+            capa=sample_capa,
+            implemented_at=datetime.now(),
+            actor="Quality Engineer",
+            audit_log=audit_log,
+        )

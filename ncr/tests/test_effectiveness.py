@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 from ncr.capa.effectiveness import create_effectiveness_reminder, record_effectiveness, verify_capa
 from ncr.models import CapaStatus, EffectivenessResult, Status
+import pytest
+from ncr.exceptions import DomainError
 
 def test_effectiveness_reminder_is_created_when_due(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
@@ -72,3 +74,97 @@ def test_not_effective_result_requests_ncr_reopening(
     assert sample_ncr.status == Status.INVESTIGATING
     assert len(audit_log.entries()) == 1
     assert audit_log.entries()[0].entity.value == "ncr"
+
+def test_effectiveness_result_cannot_be_overwritten(sample_capa, audit_log):
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+
+    updated, reopen = record_effectiveness(
+        capa=sample_capa,
+        result=EffectivenessResult.NOT_EFFECTIVE,
+        evidence_ref="TEST-REPORT-003",
+        actor="Quality Manager",
+        audit_log=audit_log,
+    )
+
+    assert updated.effectiveness_result == EffectivenessResult.NOT_EFFECTIVE
+    assert reopen is True
+
+    with pytest.raises(DomainError, match="Effectiveness result has already been recorded"):
+        record_effectiveness(
+            capa=updated,
+            result=EffectivenessResult.EFFECTIVE,
+            evidence_ref="TEST-REPORT-004",
+            actor="Quality Manager",
+            audit_log=audit_log,
+        )
+
+def test_effectiveness_check_requires_implemented_capa(sample_capa, audit_log):
+    sample_capa.status = CapaStatus.OPEN
+
+    with pytest.raises(ValueError, match="CAPA must be implemented"):
+        record_effectiveness(
+            capa=sample_capa,
+            result=EffectivenessResult.EFFECTIVE,
+            evidence_ref="TEST-REPORT-005",
+            actor="Quality Manager",
+            audit_log=audit_log,
+        )
+
+def test_effectiveness_check_rejects_early_check(sample_capa, audit_log):
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_check_due = date.today() + timedelta(days=5)
+
+    with pytest.raises(ValueError, match="not due yet"):
+        record_effectiveness(
+            capa=sample_capa,
+            result=EffectivenessResult.EFFECTIVE,
+            evidence_ref="TEST-REPORT-006",
+            actor="Quality Manager",
+            audit_log=audit_log,
+        )
+
+def test_effectiveness_check_requires_evidence(sample_capa, audit_log):
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+
+    with pytest.raises(ValueError, match="Evidence"):
+        record_effectiveness(
+            capa=sample_capa,
+            result=EffectivenessResult.EFFECTIVE,
+            evidence_ref=" ",
+            actor="Quality Manager",
+            audit_log=audit_log,
+        )
+
+def test_effectiveness_check_requires_actor(sample_capa, audit_log):
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+
+    with pytest.raises(ValueError, match="actor cannot be empty"):
+        record_effectiveness(
+            capa=sample_capa,
+            result=EffectivenessResult.EFFECTIVE,
+            evidence_ref="TEST-REPORT-007",
+            actor=" ",
+            audit_log=audit_log,
+        )
+
+def test_verify_capa_rejects_reopening_when_transition_is_invalid(
+    sample_ncr,
+    sample_capa,
+    audit_log,
+):
+    sample_ncr.status = Status.OPEN
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+
+    with pytest.raises(ValueError, match="NCR cannot be reopened"):
+        verify_capa(
+            ncr=sample_ncr,
+            capa=sample_capa,
+            result=EffectivenessResult.NOT_EFFECTIVE,
+            evidence_ref="TEST-REPORT-008",
+            actor="Quality Manager",
+            audit_log=audit_log,
+        )
