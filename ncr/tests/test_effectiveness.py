@@ -1,12 +1,15 @@
-from datetime import date, timedelta
+from datetime import timedelta, datetime, timezone
 import pytest
 from ncr.capa.effectiveness import create_effectiveness_reminder,record_effectiveness,verify_capa
 from ncr.exceptions import DomainError
 from ncr.models import CapaStatus, EffectivenessResult, Entity, Status
 
+def utc_today():
+    return datetime.now(timezone.utc).date()
+
 def test_effectiveness_reminder_is_created_when_due(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today()
+    sample_capa.effectiveness_check_due = utc_today()
 
     reminder = create_effectiveness_reminder(sample_capa)
 
@@ -16,26 +19,26 @@ def test_effectiveness_reminder_is_created_when_due(sample_capa):
 
 def test_no_reminder_before_effectiveness_due_date(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() + timedelta(days=10)
+    sample_capa.effectiveness_check_due = utc_today() + timedelta(days=10)
 
     assert create_effectiveness_reminder(sample_capa) is None
 
 def test_no_reminder_after_effectiveness_result_is_recorded(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today()
+    sample_capa.effectiveness_check_due = utc_today()
     sample_capa.effectiveness_result = EffectivenessResult.EFFECTIVE
 
     assert create_effectiveness_reminder(sample_capa) is None
 
 def test_no_reminder_before_capa_is_implemented(sample_capa):
     sample_capa.status = CapaStatus.OPEN
-    sample_capa.effectiveness_check_due = date.today()
+    sample_capa.effectiveness_check_due = utc_today()
 
     assert create_effectiveness_reminder(sample_capa) is None
 
 def test_effective_result_verifies_capa(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     updated, reopen = record_effectiveness(
         capa=sample_capa,
@@ -63,7 +66,7 @@ def test_not_effective_result_requests_ncr_reopening(
 ):
     sample_ncr.status = Status.VERIFYING
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     updated = verify_capa(
         ncr=sample_ncr,
@@ -93,7 +96,7 @@ def test_not_effective_result_requests_ncr_reopening(
 
 def test_effectiveness_result_cannot_be_overwritten(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     updated, reopen = record_effectiveness(
         capa=sample_capa,
@@ -132,7 +135,7 @@ def test_effectiveness_check_requires_implemented_capa(sample_capa, audit_log):
 
 def test_effectiveness_check_rejects_early_check(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() + timedelta(days=5)
+    sample_capa.effectiveness_check_due = utc_today() + timedelta(days=5)
 
     with pytest.raises(ValueError, match="not due yet"):
         record_effectiveness(
@@ -145,7 +148,7 @@ def test_effectiveness_check_rejects_early_check(sample_capa, audit_log):
 
 def test_effectiveness_check_requires_evidence(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     with pytest.raises(ValueError, match="Evidence"):
         record_effectiveness(
@@ -158,7 +161,7 @@ def test_effectiveness_check_requires_evidence(sample_capa, audit_log):
 
 def test_effectiveness_check_requires_actor(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     with pytest.raises(ValueError, match="actor cannot be empty"):
         record_effectiveness(
@@ -176,7 +179,7 @@ def test_verify_capa_rejects_reopening_when_transition_is_invalid(
 ):
     sample_ncr.status = Status.OPEN
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     with pytest.raises(ValueError, match="NCR cannot be reopened"):
         verify_capa(
@@ -190,7 +193,7 @@ def test_verify_capa_rejects_reopening_when_transition_is_invalid(
 
 def test_effectiveness_check_rejects_invalid_result(sample_capa, audit_log):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     with pytest.raises(ValueError, match="Invalid effectiveness result"):
         record_effectiveness(
@@ -203,7 +206,7 @@ def test_effectiveness_check_rejects_invalid_result(sample_capa, audit_log):
 
 def test_effectiveness_reminder_contains_due_date(sample_capa):
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today()
+    sample_capa.effectiveness_check_due = utc_today()
 
     reminder = create_effectiveness_reminder(sample_capa)
 
@@ -220,7 +223,7 @@ def test_verify_capa_handles_rejected_ncr_transition(
 ):
     sample_ncr.status = Status.VERIFYING
     sample_capa.status = CapaStatus.IMPLEMENTED
-    sample_capa.effectiveness_check_due = date.today() - timedelta(days=1)
+    sample_capa.effectiveness_check_due = utc_today() - timedelta(days=1)
 
     monkeypatch.setattr(
         "ncr.capa.effectiveness.transition_ncr",

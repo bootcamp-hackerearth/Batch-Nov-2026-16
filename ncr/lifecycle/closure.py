@@ -1,70 +1,94 @@
 from dataclasses import dataclass
-from typing import List, Optional
-from ncr.models import CAPA, RCA, Containment, EffectivenessResult
+from typing import List
+from uuid import UUID
+from ncr.models import CAPA,RCA,Containment,EffectivenessResult,CapaStatus,Role
 
 @dataclass
 class ClosureFacts:
     """
     According to R-06, an NCR closure requires:
-    * containment done
-    * RCA approved
-    * all CAPAs verified effective
-    * closing note
-    * actor is quality manager
+    - Completed containment
+    - Approved RCA
+    - All CAPAs verified effective
+    - A closing note
+    - Quality Manager authorization
     """
-
-    containment_done : bool
-    rca_approved : bool
-    all_capas_effective : bool
-    closing_note_entered : bool
-    actor_is_quality_manager : bool
+    containment_done: bool
+    rca_approved: bool
+    all_capas_effective: bool
+    closing_note_entered: bool
+    actor_is_quality_manager: bool
 
 def failed_closure_conditions(facts: ClosureFacts) -> List[str]:
+    """Return all conditions that prevent NCR closure."""
+
     failed = []
+
     if not facts.containment_done:
         failed.append("containment not done")
+
     if not facts.rca_approved:
         failed.append("RCA not approved")
+
     if not facts.all_capas_effective:
         failed.append("CAPAs not all verified effective")
+
     if not facts.closing_note_entered:
         failed.append("closing note missing")
+
     if not facts.actor_is_quality_manager:
         failed.append("actor is not the quality manager")
-        
+
     return failed
 
 def build_closure_facts(
-    containment: Optional[Containment],
-    rca: Optional[RCA],
+    ncr_id: UUID,
+    containment: Containment | None,
+    rca: RCA | None,
     capas: List[CAPA],
-    closing_note: Optional[str],
-    actor_is_quality_manager: bool,
+    closing_note: str | None,
+    actor_role: Role,
 ) -> ClosureFacts:
-    """Work out the five R-06 closure conditions from the NCR's records (F-06)."""
+    """
+    Validate the records required for NCR closure (F-06)
+    and build the closure facts.
+    """
 
-    #containment is done when it exists and has a done_at time
-    containment_done = False
-    if containment is not None and containment.done_at is not None:
-        containment_done = True
+    # Containment must exist, belong to this NCR and be completed.
+    containment_done = (
+        containment is not None
+        and containment.ncr_id == ncr_id
+        and containment.done_at is not None
+    )
 
-    #the RCA model always has approved_by and approved_at so having an RCA means approved
-    rca_approved = False
-    if rca is not None:
-        rca_approved = True
+    # RCA must belong to this NCR and contain valid approval details.
+    rca_approved = (
+        rca is not None
+        and rca.ncr_id == ncr_id
+        and bool(rca.approved_by.strip())
+        and rca.approved_at is not None
+    )
 
-    #every CAPA must be recorded as effective and there must be at least one CAPA
-    all_capas_effective = False
-    if len(capas) > 0:
-        all_capas_effective = True
-        for capa in capas:
-            if capa.effectiveness_result != EffectivenessResult.EFFECTIVE:
-                all_capas_effective = False
+    # At least one CAPA must exist, and every CAPA must be
+    # verified effective and belong to this NCR.
+    all_capas_effective = (
+        len(capas) > 0
+        and all(
+            capa.ncr_id == ncr_id
+            and capa.status == CapaStatus.VERIFIED
+            and capa.effectiveness_result == EffectivenessResult.EFFECTIVE
+            for capa in capas
+        )
+    )
 
-    #the closing note must exist and not be blank
-    closing_note_entered = False
-    if closing_note is not None and closing_note.strip() != "":
-        closing_note_entered = True
+    # Closing note must contain non-whitespace characters.
+    closing_note_entered = (
+        closing_note is not None
+        and bool(closing_note.strip())
+    )
+
+    # Only a Quality Manager can authorize closure.
+    actor_is_quality_manager = actor_role == Role.QUALITY_MANAGER
 
     return ClosureFacts(
         containment_done=containment_done,

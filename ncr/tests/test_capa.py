@@ -1,18 +1,24 @@
 from datetime import date, timedelta, timezone, datetime
 import pytest
 from dataclasses import replace
-from ncr.capa.capa import create_capa, mark_implemented, escalate_overdue_capa, DomainError, reopen_capa_for_rework
+from ncr.capa.capa import create_capa,mark_implemented,escalate_overdue_capa,DomainError,reopen_capa_for_rework
 from ncr.models import CapaType, CapaStatus
 from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS
 
+def utc_today():
+    return datetime.now(timezone.utc).date()
+
 def test_create_capa_without_rca_returns_422_validation_error():
-    with pytest.raises(DomainError,match="CAPA cannot be created without an approved RCA") as exc_info:
+    with pytest.raises(
+        DomainError,
+        match="CAPA cannot be created without an approved RCA",
+    ) as exc_info:
         create_capa(
             rca=None,
             capa_type=CapaType.CORRECTIVE,
             action="Correct machine alignment",
             owner="Quality Engineer",
-            due_date=date.today(),
+            due_date=utc_today(),
         )
 
     assert exc_info.value.status_code == 422
@@ -36,21 +42,22 @@ def test_create_capa_with_approved_rca(sample_rca):
 def test_create_capa_with_unapproved_rca_fails(sample_rca):
     sample_rca.approved_by = ""
 
-    with pytest.raises(DomainError, match="RCA must be approved before creating a CAPA"):
+    with pytest.raises(
+        DomainError,
+        match="RCA must be approved before creating a CAPA",
+    ):
         create_capa(
             rca=sample_rca,
             capa_type=CapaType.CORRECTIVE,
             action="Correct machine alignment",
             owner="Quality Engineer",
-            due_date=date.today(),
+            due_date=utc_today(),
         )
 
 def test_mark_implemented_updates_capa_and_audit_log(
     sample_capa,
     audit_log,
 ):
-    from datetime import datetime, timezone
-
     implemented_at = datetime.now(timezone.utc)
 
     updated = mark_implemented(
@@ -70,7 +77,7 @@ def test_mark_implemented_updates_capa_and_audit_log(
     assert entries[0].to_status == "implemented"
 
 def test_overdue_open_capa_returns_escalation_message(sample_capa):
-    sample_capa.due_date = date.today() - timedelta(days=1)
+    sample_capa.due_date = utc_today() - timedelta(days=1)
 
     message = escalate_overdue_capa(sample_capa)
 
@@ -81,12 +88,12 @@ def test_overdue_open_capa_returns_escalation_message(sample_capa):
     assert "Quality Manager" in message
 
 def test_capa_due_today_is_not_escalated(sample_capa):
-    sample_capa.due_date = date.today()
+    sample_capa.due_date = utc_today()
 
     assert escalate_overdue_capa(sample_capa) is None
 
 def test_non_open_capa_is_not_escalated(sample_capa):
-    sample_capa.due_date = date.today() - timedelta(days=1)
+    sample_capa.due_date = utc_today() - timedelta(days=1)
     sample_capa.status = CapaStatus.IMPLEMENTED
 
     assert escalate_overdue_capa(sample_capa) is None
@@ -95,7 +102,10 @@ def test_non_open_capa_is_not_escalated(sample_capa):
 def test_create_capa_rejects_naive_rca_approval_timestamp(sample_rca):
     sample_rca.approved_at = datetime.now()
 
-    with pytest.raises(ValueError, match="RCA approval timestamp must be timezone-aware"):
+    with pytest.raises(
+        ValueError,
+        match="RCA approval timestamp must be timezone-aware",
+    ):
         create_capa(
             rca=sample_rca,
             capa_type=CapaType.CORRECTIVE,
@@ -103,7 +113,6 @@ def test_create_capa_rejects_naive_rca_approval_timestamp(sample_rca):
             owner="Quality Engineer",
             due_date=sample_rca.approved_at.date(),
         )
-
 
 def test_create_capa_rejects_empty_action(sample_rca):
     with pytest.raises(ValueError, match="CAPA action cannot be empty"):
@@ -114,7 +123,6 @@ def test_create_capa_rejects_empty_action(sample_rca):
             owner="Quality Engineer",
             due_date=sample_rca.approved_at.date(),
         )
-
 
 def test_create_capa_rejects_empty_owner(sample_rca):
     with pytest.raises(ValueError, match="CAPA owner cannot be empty"):
@@ -175,7 +183,10 @@ def test_mark_implemented_rejects_naive_timestamp(
     sample_capa,
     audit_log,
 ):
-    with pytest.raises(ValueError, match="implemented_at must be timezone-aware"):
+    with pytest.raises(
+        ValueError,
+        match="implemented_at must be timezone-aware",
+    ):
         mark_implemented(
             capa=sample_capa,
             implemented_at=datetime.now(),
@@ -230,11 +241,14 @@ def test_create_capa_rejects_invalid_type(sample_rca):
             "invalid",
             "Correct machine alignment",
             "Quality Engineer",
-            date.today(),
+            utc_today(),
         )
 
 def test_mark_implemented_rejects_invalid_status(sample_capa, audit_log):
-    with pytest.raises(DomainError, match="Only an open or in-progress CAPA"):
+    with pytest.raises(
+        DomainError,
+        match="Only an open or in-progress CAPA",
+    ):
         mark_implemented(
             replace(sample_capa, status=CapaStatus.VERIFIED),
             datetime.now(timezone.utc),

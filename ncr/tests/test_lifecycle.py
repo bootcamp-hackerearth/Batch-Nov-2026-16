@@ -1,9 +1,10 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+import pytest
 from ncr.lifecycle.closure import ClosureFacts,failed_closure_conditions,build_closure_facts
 from ncr.lifecycle.transitions import transition_ncr
-from ncr.models import Entity, Status, EffectivenessResult, Severity
+from ncr.models import Entity,Status,EffectivenessResult,Severity,Role,CapaStatus
 from ncr.containment.containment import add_containment
-from datetime import datetime,timezone
-import pytest
 
 def test_invalid_direct_transition_to_closed_returns_409(
     sample_ncr,
@@ -114,7 +115,7 @@ def test_complete_ncr_lifecycle_and_audit_trail(
         "verifying",
         "closed",
     ]
-    
+
     assert all(entry.entity == Entity.NCR for entry in entries)
 
 def test_failed_closure_conditions_returns_all_failures():
@@ -136,13 +137,14 @@ def test_failed_closure_conditions_returns_all_failures():
         "actor is not the quality manager",
     ]
 
-def test_build_closure_facts_with_missing_records():
+def test_build_closure_facts_with_missing_records(sample_ncr):
     facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
         containment=None,
         rca=None,
         capas=[],
         closing_note="   ",
-        actor_is_quality_manager=False,
+        actor_role=Role.PRODUCTION_ENGINEER,
     )
 
     assert facts.containment_done is False
@@ -163,14 +165,20 @@ def test_build_closure_facts_with_completed_records(
         done_at=datetime.now(timezone.utc),
     )
 
+    # Associate the sample records with the same NCR.
+    sample_rca.ncr_id = sample_ncr.ncr_id
+    sample_capa.ncr_id = sample_ncr.ncr_id
+
+    sample_capa.status = CapaStatus.VERIFIED
     sample_capa.effectiveness_result = EffectivenessResult.EFFECTIVE
 
     facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
         containment=containment,
         rca=sample_rca,
         capas=[sample_capa],
         closing_note="Corrective action verified",
-        actor_is_quality_manager=True,
+        actor_role=Role.QUALITY_MANAGER,
     )
 
     assert facts.containment_done is True
@@ -181,18 +189,118 @@ def test_build_closure_facts_with_completed_records(
 
 def test_build_closure_facts_with_ineffective_capa(
     sample_capa,
+    sample_ncr,
 ):
+    sample_capa.ncr_id = sample_ncr.ncr_id
+    sample_capa.status = CapaStatus.IN_PROGRESS
     sample_capa.effectiveness_result = EffectivenessResult.NOT_EFFECTIVE
 
     facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
         containment=None,
         rca=None,
         capas=[sample_capa],
         closing_note=None,
-        actor_is_quality_manager=False,
+        actor_role=Role.PRODUCTION_ENGINEER,
     )
 
     assert facts.all_capas_effective is False
+
+def test_build_closure_facts_rejects_capa_not_verified(
+    sample_capa,
+    sample_ncr,
+):
+    sample_capa.ncr_id = sample_ncr.ncr_id
+    sample_capa.status = CapaStatus.IMPLEMENTED
+    sample_capa.effectiveness_result = EffectivenessResult.EFFECTIVE
+
+    facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
+        containment=None,
+        rca=None,
+        capas=[sample_capa],
+        closing_note="Verified",
+        actor_role=Role.QUALITY_MANAGER,
+    )
+
+    assert facts.all_capas_effective is False
+
+def test_build_closure_facts_rejects_capa_belonging_to_another_ncr(
+    sample_capa,
+    sample_ncr,
+):
+    sample_capa.ncr_id = uuid4()
+    sample_capa.status = CapaStatus.VERIFIED
+    sample_capa.effectiveness_result = EffectivenessResult.EFFECTIVE
+
+    facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
+        containment=None,
+        rca=None,
+        capas=[sample_capa],
+        closing_note="Verified",
+        actor_role=Role.QUALITY_MANAGER,
+    )
+
+    assert facts.all_capas_effective is False
+
+def test_build_closure_facts_rejects_rca_belonging_to_another_ncr(
+    sample_rca,
+    sample_ncr,
+):
+    sample_rca.ncr_id = uuid4()
+
+    facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
+        containment=None,
+        rca=sample_rca,
+        capas=[],
+        closing_note="Verified",
+        actor_role=Role.QUALITY_MANAGER,
+    )
+
+    assert facts.rca_approved is False
+
+def test_build_closure_facts_rejects_rca_without_approver(
+    sample_rca,
+    sample_ncr,
+):
+    sample_rca.ncr_id = sample_ncr.ncr_id
+    sample_rca.approved_by = " "
+
+    facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
+        containment=None,
+        rca=sample_rca,
+        capas=[],
+        closing_note="Verified",
+        actor_role=Role.QUALITY_MANAGER,
+    )
+
+    assert facts.rca_approved is False
+
+def test_build_closure_facts_rejects_containment_from_another_ncr(
+    sample_ncr,
+):
+    containment = add_containment(
+        ncr=sample_ncr,
+        action="Isolate affected material",
+        owner="Quality Engineer",
+        done_at=datetime.now(timezone.utc),
+    )
+
+    containment.ncr_id = uuid4()
+
+    facts = build_closure_facts(
+        ncr_id=sample_ncr.ncr_id,
+        containment=containment,
+        rca=None,
+        capas=[],
+        closing_note="Verified",
+        actor_role=Role.QUALITY_MANAGER,
+    )
+
+    assert facts.containment_done is False
 
 def test_transition_to_contained_requires_valid_containment(
     sample_ncr,
@@ -236,7 +344,6 @@ def test_critical_ncr_cannot_be_contained_without_lot_hold(
         lot_hold=False,
     )
 
-    # Simulate an invalid containment record.
     containment.lot_hold = False
 
     result = transition_ncr(
