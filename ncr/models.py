@@ -120,3 +120,8 @@ class TransitionLog:
     to_status: str
     actor: str
     at: datetime
+
+class Role(Enum):
+    QUALITY_ENGINEER = "quality_engineer"
+    QUALITY_MANAGER = "quality_manager"
+    PRODUCTION_ENGINEER = "production_engineer"
