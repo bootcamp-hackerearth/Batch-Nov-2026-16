@@ -1,6 +1,6 @@
 from ncr.lifecycle.closure import ClosureFacts,failed_closure_conditions,build_closure_facts
 from ncr.lifecycle.transitions import transition_ncr
-from ncr.models import Entity, Status, EffectivenessResult
+from ncr.models import Entity, Status, EffectivenessResult, Severity
 from ncr.containment.containment import add_containment
 from datetime import datetime,timezone
 import pytest
@@ -219,5 +219,34 @@ def test_transition_rejects_empty_actor(sample_ncr, audit_log):
             audit_log=audit_log,
         )
 
+    assert sample_ncr.status == Status.OPEN
+    assert audit_log.entries() == []
+
+def test_critical_ncr_cannot_be_contained_without_lot_hold(
+    sample_ncr,
+    audit_log,
+):
+    sample_ncr.severity = Severity.CRITICAL
+
+    containment = add_containment(
+        ncr=sample_ncr,
+        action="Isolated affected material",
+        owner="Quality Engineer",
+        done_at=datetime.now(timezone.utc),
+        lot_hold=False,
+    )
+
+    # Simulate an invalid containment record.
+    containment.lot_hold = False
+
+    result = transition_ncr(
+        ncr=sample_ncr,
+        target=Status.CONTAINED,
+        actor="Quality Engineer",
+        audit_log=audit_log,
+        containment=containment,
+    )
+
+    assert result == 422
     assert sample_ncr.status == Status.OPEN
     assert audit_log.entries() == []

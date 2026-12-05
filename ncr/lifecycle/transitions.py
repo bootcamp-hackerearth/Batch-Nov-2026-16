@@ -1,5 +1,5 @@
 from ncr.lifecycle.closure import ClosureFacts, failed_closure_conditions
-from ncr.models import NCR, Status, Entity, Containment
+from ncr.models import NCR, Status, Entity, Containment, Severity
 from typing import Optional
 from ncr.audit.log import AuditLog
 
@@ -26,6 +26,9 @@ def lifecycle_transition_check(ncr:NCR,target:Status,closure: Optional[ClosureFa
     if target == Status.CONTAINED:
         if (containment is None or containment.ncr_id != ncr.ncr_id or containment.done_at is None):
             return 422
+
+    if ncr.severity == Severity.CRITICAL and not containment.lot_hold:
+        return 422
 
     return None #The NCR status transition is allowed, it should be written to the transition_log and update the NCR status.
 
