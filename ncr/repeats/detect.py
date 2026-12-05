@@ -1,49 +1,103 @@
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
-from dataclasses import replace
 from ncr.config import REPEAT_WINDOW_DAYS
-from ncr.models import NCR, RootCauseCategory
+from ncr.models import NCR, RootCauseCategory, Entity, Status
+from ncr.audit.log import AuditLog
 
-def detect_repeats(new_ncr: NCR,
-                   category: Optional[RootCauseCategory],
-                   ncr_records: List[Tuple[NCR,Optional[RootCauseCategory]]]) -> List[NCR]:
-    """
-    Repeat detection (F-07).
+def was_open_or_closed_within_window(
+    ncr: NCR,
+    audit_log: AuditLog,
+    cutoff: datetime,
+    now: datetime,
+) -> bool:
+    """Check whether an NCR was open or closed during the repeat window."""
 
-    Returns the new NCR and the earlier NCRs that match it (same item_id,
-    same root cause category, detected within the repeat window), as copies
-    with repeat_flag set to True. Returns an empty list if there is no repeat.
+    entries = [
+        entry
+        for entry in audit_log.entries()
+        if entry.entity == Entity.NCR and entry.entity_id == ncr.ncr_id
+    ]
+
+    entries.sort(key=lambda entry: entry.at)
+
+    current_status = Status.OPEN
+    period_start = ncr.detected_at
+
+    for entry in entries:
+        period_end = entry.at
+
+        if (
+            current_status in (Status.OPEN, Status.CLOSED)
+            and period_start <= now
+            and period_end >= cutoff
+        ):
+            return True
+
+        current_status = Status(entry.to_status)
+        period_start = entry.at
+
+    return (
+    current_status in (Status.OPEN, Status.CLOSED)
+    and period_start <= now
+    and now >= cutoff
+)
+
+def detect_repeats(
+    new_ncr: NCR,
+    category: Optional[RootCauseCategory],
+    ncr_records: List[Tuple[NCR, Optional[RootCauseCategory]]],
+    audit_log: AuditLog,
+) -> List[NCR]:
     """
-    
+    Detect repeat NCRs using item ID, root-cause category and status history.
+    Returns the actual NCR objects that were flagged, not copies.
+    """
+
     if category is None:
         return []
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=REPEAT_WINDOW_DAYS)
-    repeats: List[NCR] = []
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=REPEAT_WINDOW_DAYS)
 
-    for ncr,ncr_category in ncr_records:
-        if ncr.ncr_id == new_ncr.ncr_id: #it is the new ncr, already in the list
+    repeats: List[NCR] = []
+    seen_ids = {new_ncr.ncr_id}
+
+    for ncr, ncr_category in ncr_records:
+        if ncr.ncr_id in seen_ids:
             continue
-        if ncr.item_id != new_ncr.item_id: #if item_id is different, ncr is not related
+
+        if ncr.item_id != new_ncr.item_id:
             continue
-        if ncr_category != category: #if category is different, the root cause is different and not considered repeat
+
+        if ncr_category != category:
             continue
-        if ncr.detected_at < cutoff: #older than repeat window
+
+        if not was_open_or_closed_within_window(
+            ncr=ncr,
+            audit_log=audit_log,
+            cutoff=cutoff,
+            now=now,
+        ):
             continue
+
+        ncr.repeat_flag = True
         repeats.append(ncr)
+        seen_ids.add(ncr.ncr_id)
 
     if not repeats:
         return []
-    
-    flagged: List[NCR] = []
-    for ncr in [new_ncr]+repeats:
-        flagged.append(replace(ncr, repeat_flag=True))
-    return flagged
+
+    new_ncr.repeat_flag = True
+
+    return [new_ncr] + repeats
 
 def systemic_review_list(ncrs: List[NCR]) -> List[NCR]:
-    """Repeat NCRs listed on the systemic review report (F-07), oldest first."""
-    repeats: List[NCR] = []
-    for ncr in ncrs:
-        if ncr.repeat_flag:
-            repeats.append(ncr)
+    """Return repeat NCRs for the systemic review report, oldest first."""
+
+    repeats = [
+        ncr
+        for ncr in ncrs
+        if ncr.repeat_flag
+    ]
+
     return sorted(repeats, key=lambda ncr: ncr.detected_at)
