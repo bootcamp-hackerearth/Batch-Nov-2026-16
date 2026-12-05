@@ -1,18 +1,19 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Optional, List, Tuple
 from ncr.models import NCR, Containment, Severity
-from ncr.config import CRITICAL_CONTAINMENT_HOURS, MAJOR_CONTAINMENT_HOURS
+from ncr.config import CRITICAL_CONTAINMENT_HOURS,MAJOR_CONTAINMENT_HOURS
 from ncr.containment.hold import check_lot_hold
+from ncr.exceptions import DomainError
 
 def containment_deadline(ncr: NCR) -> datetime:
-    """
-    Calculate the containment deadline based on NCR severity.
-    """
+    """Calculate the containment deadline based on NCR severity."""
 
     if ncr.severity == Severity.CRITICAL:
         hours = CRITICAL_CONTAINMENT_HOURS
-    else:
+    elif ncr.severity in (Severity.MAJOR, Severity.MINOR):
         hours = MAJOR_CONTAINMENT_HOURS
+    else:
+        raise DomainError("Invalid NCR severity.")
 
     return ncr.detected_at + timedelta(hours=hours)
 
@@ -23,26 +24,24 @@ def add_containment(
     done_at: Optional[datetime] = None,
     lot_hold: bool = False,
 ) -> Containment:
-    """
-    Create the containment action for an NCR (F-02)
-    """
+    """Create the containment action for an NCR (F-02)."""
+
     if not action.strip():
-        raise ValueError("Containment action cannot be empty")
+        raise DomainError("Containment action cannot be empty.")
 
     if not owner.strip():
-        raise ValueError("Containment owner cannot be empty")
+        raise DomainError("Containment owner cannot be empty.")
 
     if done_at is not None:
         if done_at.tzinfo is None or done_at.utcoffset() is None:
-            raise ValueError("done_at must be timezone-aware")
+            raise DomainError("done_at must be timezone-aware.")
 
         if done_at < ncr.detected_at:
-            raise ValueError("Containment cannot be completed before NCR detection")
+            raise DomainError(
+                "Containment cannot be completed before NCR detection."
+            )
 
-        # if done_at > deadline:
-        #     raise ValueError("Containment deadline exceeded")
-
-    lot_hold = check_lot_hold(ncr) or lot_hold #if severity is critical, the lot is for hold and it should be contained
+    lot_hold = check_lot_hold(ncr) or lot_hold
 
     return Containment(
         ncr_id=ncr.ncr_id,
@@ -53,11 +52,7 @@ def add_containment(
     )
 
 def is_containment_late(ncr: NCR, containment: Containment) -> bool:
-    """
-    Check whether containment is completed late or is overdue.
-    R-02 says late containment is flagged on the report. For now this only answers yes or no for one NCR. 
-    Later, a report function will go through all NCRs and list the late ones, like the systemic review list.
-    """
+    """Check whether containment is late or overdue."""
 
     deadline = containment_deadline(ncr)
 
@@ -65,3 +60,71 @@ def is_containment_late(ncr: NCR, containment: Containment) -> bool:
         return containment.done_at > deadline
 
     return datetime.now(timezone.utc) > deadline
+
+
+def generate_containment_reminder(ncr: NCR,containment: Containment,now: Optional[datetime] = None) -> str:
+    """Generate a reminder for pending containment."""
+
+    if containment.done_at is not None:
+        return ""
+
+    current_time = now or datetime.now(timezone.utc)
+
+    if current_time.tzinfo is None or current_time.utcoffset() is None:
+        raise DomainError("Reminder check time must be timezone-aware.")
+
+    deadline = containment_deadline(ncr)
+
+    if current_time > deadline:
+        reminder_status = "OVERDUE"
+    else:
+        reminder_status = "PENDING"
+
+    return (
+        f"CONTAINMENT {reminder_status}\n"
+        f"NCR ID: {ncr.ncr_id}\n"
+        f"Owner: {containment.owner}\n"
+        f"Deadline: {deadline.isoformat()}\n"
+        "Action required: Complete the containment activity."
+    )
+
+def generate_overdue_containment_report(
+    ncrs: List[NCR],
+    containments: List[Containment],
+    now: Optional[datetime] = None,
+) -> List[Tuple[NCR, Optional[Containment], datetime]]:
+    """
+    Generate a report of NCRs with overdue pending containment.
+
+    Includes NCRs without a containment record if their deadline
+    has passed.
+
+    Returns tuples containing the NCR, its containment record
+    (if available), and its deadline.
+    """
+
+    current_time = now or datetime.now(timezone.utc)
+
+    if current_time.tzinfo is None or current_time.utcoffset() is None:
+        raise DomainError("Report check time must be timezone-aware.")
+
+    containment_by_ncr = {
+        containment.ncr_id: containment
+        for containment in containments
+    }
+
+    overdue_records = []
+
+    for ncr in ncrs:
+        containment = containment_by_ncr.get(ncr.ncr_id)
+        deadline = containment_deadline(ncr)
+
+        if containment is not None and containment.done_at is not None:
+            continue
+
+        if current_time > deadline:
+            overdue_records.append(
+                (ncr, containment, deadline)
+            )
+
+    return overdue_records
