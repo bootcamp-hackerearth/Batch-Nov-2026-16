@@ -1,7 +1,7 @@
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Tuple, Optional
-from ncr.models import CAPA, CapaStatus, EffectivenessResult, Entity, Status, NCR
+from typing import Optional, Tuple
+from ncr.models import CAPA,CapaStatus,EffectivenessResult,Entity,Status,NCR
 from ncr.audit.log import AuditLog
 from ncr.lifecycle.transitions import transition_ncr
 from ncr.exceptions import DomainError
@@ -11,17 +11,21 @@ def record_effectiveness(
     result: EffectivenessResult,
     evidence_ref: str,
     actor: str,
-    audit_log: AuditLog
+    audit_log: AuditLog,
 ) -> Tuple[CAPA, bool]:
     """
-    Record the effectiveness check result of a CAPA (F-05).
-    Returns the updated CAPA and True if the NCR must be reopened for a new RCA.
+    Record the effectiveness result of a CAPA (F-05).
+    Returns the updated CAPA and whether the NCR must be reopened.
     """
-    if capa.status != CapaStatus.IMPLEMENTED:
-        raise ValueError("CAPA must be implemented before the effectiveness check")
 
     if capa.effectiveness_result is not None:
         raise DomainError("Effectiveness result has already been recorded")
+
+    if capa.status != CapaStatus.IMPLEMENTED:
+        raise ValueError("CAPA must be implemented before the effectiveness check")
+
+    if not isinstance(result, EffectivenessResult):
+        raise ValueError("Invalid effectiveness result")
 
     if datetime.now(timezone.utc).date() < capa.effectiveness_check_due:
         raise ValueError("Effectiveness check is not due yet")
@@ -33,21 +37,28 @@ def record_effectiveness(
         raise ValueError("actor cannot be empty")
 
     if result == EffectivenessResult.EFFECTIVE:
-        status = CapaStatus.VERIFIED
+        new_status = CapaStatus.VERIFIED
+        reopen_ncr = False
     else:
-        status = capa.status
+        new_status = CapaStatus.IN_PROGRESS
+        reopen_ncr = True
 
-    if status != capa.status:
-        audit_log.record_transition(
-            entity=Entity.CAPA,
-            entity_id=capa.capa_id,
-            from_status=capa.status.value,
-            to_status=status.value,
-            actor=actor,
-        )
+    audit_log.record_transition(
+        entity=Entity.CAPA,
+        entity_id=capa.capa_id,
+        from_status=capa.status.value,
+        to_status=new_status.value,
+        actor=actor,
+    )
 
-    updated = replace(capa, effectiveness_result=result, evidence_ref=evidence_ref, status=status)
-    return updated, result == EffectivenessResult.NOT_EFFECTIVE
+    updated = replace(
+        capa,
+        status=new_status,
+        effectiveness_result=result,
+        evidence_ref=evidence_ref,
+    )
+
+    return updated, reopen_ncr
 
 def verify_capa(
     ncr: NCR,
@@ -58,19 +69,38 @@ def verify_capa(
     audit_log: AuditLog,
 ) -> CAPA:
     """
-    Record the effectiveness result and enforce R-05.
-    A not_effective result moves the NCR back to investigating for a new RCA.
+    Record the effectiveness result and enforce F-05.
+    An ineffective result reopens the NCR for investigation.
     """
-    updated, reopen = record_effectiveness(capa, result, evidence_ref, actor, audit_log)
 
-    if reopen:
-        code = transition_ncr(ncr, Status.INVESTIGATING, actor, audit_log)
+    if result == EffectivenessResult.NOT_EFFECTIVE:
+        if ncr.status != Status.VERIFYING:
+            raise ValueError("NCR cannot be reopened from its current status")
+
+    updated, reopen_ncr = record_effectiveness(
+        capa,
+        result,
+        evidence_ref,
+        actor,
+        audit_log,
+    )
+
+    if reopen_ncr:
+        code = transition_ncr(
+            ncr,
+            Status.INVESTIGATING,
+            actor,
+            audit_log,
+        )
+
         if code is not None:
             raise ValueError(f"NCR cannot be reopened (rejected with code {code})")
 
     return updated
 
 def create_effectiveness_reminder(capa: CAPA) -> Optional[str]:
+    """Generate a reminder when an effectiveness check is due."""
+
     today = datetime.now(timezone.utc).date()
 
     if capa.status != CapaStatus.IMPLEMENTED:

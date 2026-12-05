@@ -1,14 +1,11 @@
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
+from typing import Optional
 from uuid import uuid4
-from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_DAYS
+from ncr.config import CORRECTIVE_DUE_DAYS,EFFECTIVENESS_DAYS,PREVENTIVE_DUE_DAYS
 from ncr.models import CAPA, RCA, CapaStatus, CapaType, Entity
 from ncr.audit.log import AuditLog
-from typing import Optional
 from ncr.exceptions import DomainError
-
-# class CapaValidationError(ValueError):
-#     status_code = 422
 
 def create_capa(
     rca: RCA,
@@ -19,21 +16,20 @@ def create_capa(
 ) -> CAPA:
     """
     Create a CAPA for an approved RCA (F-04).
-
-    The due date can be at most 30 days (corrective) or 60 days (preventive)
-    after the RCA approval. Until the CAPA is implemented, the effectiveness
-    check is planned for 90 days after the due date.
     """
 
     if rca is None:
         raise DomainError("CAPA cannot be created without an approved RCA")
 
     if not rca.approved_by.strip():
-        raise DomainError("RCA must be approved before creating a CAPA") #rca must be approved before creating capa: R-03
+        raise DomainError("RCA must be approved before creating a CAPA")
 
     if rca.approved_at.tzinfo is None or rca.approved_at.utcoffset() is None:
         raise ValueError("RCA approval timestamp must be timezone-aware")
-    
+
+    if not isinstance(capa_type, CapaType):
+        raise ValueError("Invalid CAPA type")
+
     if not action.strip():
         raise ValueError("CAPA action cannot be empty")
 
@@ -46,6 +42,7 @@ def create_capa(
         max_days = PREVENTIVE_DUE_DAYS
 
     latest_due_date = rca.approved_at.date() + timedelta(days=max_days)
+
     if due_date > latest_due_date:
         raise DomainError(
             f"{capa_type.value} CAPA due_date cannot be later than {latest_due_date}"
@@ -65,17 +62,22 @@ def create_capa(
         evidence_ref=None,
     )
 
-
-def mark_implemented(capa: CAPA, implemented_at: datetime, actor: str, audit_log: AuditLog) -> CAPA:
+def mark_implemented(
+    capa: CAPA,
+    implemented_at: datetime,
+    actor: str,
+    audit_log: AuditLog,
+) -> CAPA:
     """
     Record that a CAPA was implemented (F-04).
-
-    Returns a copy with the status set to implemented and the effectiveness
-    check due 90 days after implementation.
     """
+
+    if capa.status not in (CapaStatus.OPEN, CapaStatus.IN_PROGRESS):
+        raise DomainError("Only an open or in-progress CAPA can be implemented")
+
     if not actor.strip():
         raise ValueError("actor cannot be empty")
-    
+
     if implemented_at.tzinfo is None or implemented_at.utcoffset() is None:
         raise ValueError("implemented_at must be timezone-aware")
 
@@ -91,10 +93,46 @@ def mark_implemented(capa: CAPA, implemented_at: datetime, actor: str, audit_log
         capa,
         status=CapaStatus.IMPLEMENTED,
         implemented_at=implemented_at,
-        effectiveness_check_due=implemented_at.date() + timedelta(days=EFFECTIVENESS_DAYS),
+        effectiveness_check_due=(
+            implemented_at.date() + timedelta(days=EFFECTIVENESS_DAYS)
+        ),
+        effectiveness_result=None,
+        evidence_ref=None,
+    )
+
+def reopen_capa_for_rework(
+    capa: CAPA,
+    actor: str,
+    audit_log: AuditLog,
+) -> CAPA:
+    """
+    Reopen an ineffective CAPA for rework under the same CAPA ID.
+    """
+
+    if capa.status != CapaStatus.IMPLEMENTED:
+        raise DomainError("Only an implemented CAPA can be reopened for rework")
+
+    if not actor.strip():
+        raise ValueError("actor cannot be empty")
+
+    audit_log.record_transition(
+        entity=Entity.CAPA,
+        entity_id=capa.capa_id,
+        from_status=CapaStatus.IMPLEMENTED.value,
+        to_status=CapaStatus.IN_PROGRESS.value,
+        actor=actor,
+    )
+
+    return replace(
+        capa,
+        status=CapaStatus.IN_PROGRESS,
     )
 
 def escalate_overdue_capa(capa: CAPA) -> Optional[str]:
+    """
+    Generate an escalation message for an overdue open CAPA.
+    """
+
     today = datetime.now(timezone.utc).date()
 
     if capa.status != CapaStatus.OPEN:
