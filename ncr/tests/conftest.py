@@ -55,8 +55,9 @@ def sample_capa(sample_ncr):
     )
 
 @pytest.fixture
-def audit_log():
+def audit_log(tmp_path):
     log = AuditLog()
+    log._storage_path = tmp_path / "transition_log.json"
     log._entries.clear()
 
     yield log
