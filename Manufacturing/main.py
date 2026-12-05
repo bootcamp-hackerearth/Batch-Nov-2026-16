@@ -1,10 +1,47 @@
 
+from datetime import datetime, timezone
+
 from ncr.intake import create_ncr, AUTOMATIC_HOLDS
 from ncr.notifications import NOTIFICATIONS
 
+from ncr.containment import (
+    create_containment,
+    get_containment_deadline,
+    is_containment_overdue,
+)
 
-# Stores NCR records during application execution.
+from ncr.rca import create_rca
+
+
+# In-memory application records
 NCR_RECORDS = []
+CONTAINMENT_RECORDS = []
+RCA_RECORDS = []
+
+
+def select_ncr():
+    """Display NCR records and return the selected NCR."""
+
+    if not NCR_RECORDS:
+        print("Create an NCR first.")
+        return None
+
+    print("\nAvailable NCR Records:")
+
+    for index, ncr in enumerate(NCR_RECORDS, start=1):
+        print(
+            f"{index}. Item: {ncr.item_id} | "
+            f"Severity: {ncr.severity} | "
+            f"NCR ID: {ncr.ncr_id}"
+        )
+
+    selected = int(input("\nSelect NCR number: "))
+
+    if selected < 1 or selected > len(NCR_RECORDS):
+        print("Invalid NCR selection.")
+        return None
+
+    return NCR_RECORDS[selected - 1]
 
 
 def create_new_ncr():
@@ -82,6 +119,150 @@ def view_automatic_holds():
         print("Owner:", hold.owner)
 
 
+def create_new_containment():
+    print("\n--- CREATE CONTAINMENT ---")
+
+    ncr = select_ncr()
+
+    if ncr is None:
+        return
+
+    action = input("Enter Containment Action: ")
+    owner = input("Enter Responsible Owner: ")
+
+    completed = input(
+        "Is containment completed? (yes/no): "
+    ).lower()
+
+    done_at = (
+        datetime.now(timezone.utc)
+        if completed == "yes"
+        else None
+    )
+
+    containment = create_containment(
+        ncr=ncr,
+        action=action,
+        owner=owner,
+        done_at=done_at,
+    )
+
+    CONTAINMENT_RECORDS.append(containment)
+
+    deadline = get_containment_deadline(ncr)
+
+    overdue = is_containment_overdue(
+        ncr,
+        containment,
+    )
+
+    print("\nContainment created successfully!")
+    print("NCR ID:", containment.ncr_id)
+    print("Action:", containment.action)
+    print("Owner:", containment.owner)
+    print("Lot Hold:", containment.lot_hold)
+    print("Completed:", done_at is not None)
+    print("Deadline:", deadline)
+    print("Overdue:", overdue)
+
+
+def view_containment_records():
+    print("\n--- CONTAINMENT RECORDS ---")
+
+    if not CONTAINMENT_RECORDS:
+        print("No containment records found.")
+        return
+
+    for containment in CONTAINMENT_RECORDS:
+        print("\nNCR ID:", containment.ncr_id)
+        print("Action:", containment.action)
+        print("Owner:", containment.owner)
+        print("Lot Hold:", containment.lot_hold)
+        print("Completed:", containment.done_at is not None)
+
+
+def perform_rca():
+    print("\n--- ROOT CAUSE ANALYSIS ---")
+
+    ncr = select_ncr()
+
+    if ncr is None:
+        return
+
+    method = input(
+        "Enter RCA Method (5why/fishbone): "
+    ).lower()
+
+    problem_statement = input(
+        "Enter Problem Statement: "
+    )
+
+    number_of_causes = int(
+        input("Enter number of cause-chain entries: ")
+    )
+
+    if number_of_causes <= 0:
+        print("Enter at least one cause-chain entry.")
+        return
+
+    cause_chain = []
+
+    for i in range(number_of_causes):
+        cause = input(f"Enter Cause {i + 1}: ")
+        cause_chain.append(cause)
+
+    print("\nRoot Cause Categories:")
+    print("man, machine, material, method, measurement, environment")
+
+    root_cause_category = input(
+        "Enter Root Cause Category: "
+    ).lower()
+
+    approved_by = input(
+        "Enter Quality Engineer Name: "
+    )
+
+    approver_role = input(
+        "Enter Approver Role (quality_engineer): "
+    ).lower()
+
+    rca = create_rca(
+        ncr=ncr,
+        method=method,
+        problem_statement=problem_statement,
+        cause_chain=cause_chain,
+        root_cause_category=root_cause_category,
+        approved_by=approved_by,
+        approver_role=approver_role,
+    )
+
+    RCA_RECORDS.append(rca)
+
+    print("\nRCA created and approved successfully!")
+    print("NCR ID:", rca.ncr_id)
+    print("Method:", rca.method)
+    print("Problem:", rca.problem_statement)
+    print("Root Cause Category:", rca.root_cause_category)
+    print("Approved By:", rca.approved_by)
+    print("Number of Causes:", len(rca.cause_chain))
+
+
+def view_rca_records():
+    print("\n--- RCA RECORDS ---")
+
+    if not RCA_RECORDS:
+        print("No RCA records found.")
+        return
+
+    for rca in RCA_RECORDS:
+        print("\nNCR ID:", rca.ncr_id)
+        print("Method:", rca.method)
+        print("Problem:", rca.problem_statement)
+        print("Root Cause Category:", rca.root_cause_category)
+        print("Cause Chain:", rca.cause_chain)
+        print("Approved By:", rca.approved_by)
+
+
 def main():
 
     while True:
@@ -93,7 +274,11 @@ def main():
         print("2. View NCR Details")
         print("3. View Notifications")
         print("4. View Automatic Lot Holds")
-        print("5. Exit")
+        print("5. Create Containment")
+        print("6. View Containment Records")
+        print("7. Perform Root Cause Analysis")
+        print("8. View RCA Records")
+        print("9. Exit")
 
         choice = input("\nEnter your choice: ")
 
@@ -111,6 +296,18 @@ def main():
                 view_automatic_holds()
 
             elif choice == "5":
+                create_new_containment()
+
+            elif choice == "6":
+                view_containment_records()
+
+            elif choice == "7":
+                perform_rca()
+
+            elif choice == "8":
+                view_rca_records()
+
+            elif choice == "9":
                 print("\nApplication closed successfully.")
                 break
 
