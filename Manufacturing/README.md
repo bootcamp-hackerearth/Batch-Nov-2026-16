@@ -2,7 +2,7 @@
 # Manufacturing Quality Management System
 
 **Pod:** 16  
-**Name:** Aravind
+**Name:** Aravind S
 
 ## 1. Project Overview
 
