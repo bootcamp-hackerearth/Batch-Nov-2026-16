@@ -250,3 +250,21 @@ def test_critical_ncr_cannot_be_contained_without_lot_hold(
     assert result == 422
     assert sample_ncr.status == Status.OPEN
     assert audit_log.entries() == []
+
+def test_critical_ncr_can_transition_after_containment_without_repassing_record(
+    sample_ncr,
+    audit_log,
+):
+    sample_ncr.severity = Severity.CRITICAL
+    sample_ncr.status = Status.CONTAINED
+
+    result = transition_ncr(
+        ncr=sample_ncr,
+        target=Status.INVESTIGATING,
+        actor="Quality Engineer",
+        audit_log=audit_log,
+    )
+
+    assert result is None
+    assert sample_ncr.status == Status.INVESTIGATING
+    assert len(audit_log.entries()) == 1
