@@ -1,6 +1,7 @@
 from datetime import date, timedelta, timezone, datetime
 import pytest
-from ncr.capa.capa import create_capa, mark_implemented, escalate_overdue_capa, DomainError
+from dataclasses import replace
+from ncr.capa.capa import create_capa, mark_implemented, escalate_overdue_capa, DomainError, reopen_capa_for_rework
 from ncr.models import CapaType, CapaStatus
 from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS
 
@@ -180,4 +181,84 @@ def test_mark_implemented_rejects_naive_timestamp(
             implemented_at=datetime.now(),
             actor="Quality Engineer",
             audit_log=audit_log,
+        )
+
+def test_reopen_capa_for_rework(sample_capa, audit_log):
+    implemented_at = datetime.now(timezone.utc)
+
+    implemented_capa = replace(
+        sample_capa,
+        status=CapaStatus.IMPLEMENTED,
+        implemented_at=implemented_at,
+    )
+
+    updated_capa = reopen_capa_for_rework(
+        implemented_capa,
+        actor="Quality Engineer",
+        audit_log=audit_log,
+    )
+
+    assert updated_capa.capa_id == implemented_capa.capa_id
+    assert updated_capa.status == CapaStatus.IN_PROGRESS
+    assert len(audit_log._entries) == 1
+
+def test_mark_implemented_after_rework(sample_capa, audit_log):
+    rework_capa = replace(
+        sample_capa,
+        status=CapaStatus.IN_PROGRESS,
+    )
+
+    implemented_at = datetime.now(timezone.utc)
+
+    updated_capa = mark_implemented(
+        rework_capa,
+        implemented_at,
+        actor="Quality Engineer",
+        audit_log=audit_log,
+    )
+
+    assert updated_capa.status == CapaStatus.IMPLEMENTED
+    assert updated_capa.implemented_at == implemented_at
+    assert updated_capa.effectiveness_check_due == (
+        implemented_at.date() + timedelta(days=90)
+    )
+
+def test_create_capa_rejects_invalid_type(sample_rca):
+    with pytest.raises(ValueError, match="Invalid CAPA type"):
+        create_capa(
+            sample_rca,
+            "invalid",
+            "Correct machine alignment",
+            "Quality Engineer",
+            date.today(),
+        )
+
+def test_mark_implemented_rejects_invalid_status(sample_capa, audit_log):
+    with pytest.raises(DomainError, match="Only an open or in-progress CAPA"):
+        mark_implemented(
+            replace(sample_capa, status=CapaStatus.VERIFIED),
+            datetime.now(timezone.utc),
+            "Quality Engineer",
+            audit_log,
+        )
+
+def test_reopen_capa_rejects_invalid_status(sample_capa, audit_log):
+    with pytest.raises(DomainError, match="Only an implemented CAPA"):
+        reopen_capa_for_rework(
+            sample_capa,
+            "Quality Engineer",
+            audit_log,
+        )
+
+def test_reopen_capa_rejects_empty_actor(sample_capa, audit_log):
+    implemented_capa = replace(
+        sample_capa,
+        status=CapaStatus.IMPLEMENTED,
+    )
+
+    with pytest.raises(ValueError, match="actor cannot be empty"):
+        reopen_capa_for_rework(
+            implemented_capa,
+            "",
+            audit_log,
         )
