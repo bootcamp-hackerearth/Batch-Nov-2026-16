@@ -20,6 +20,7 @@ def validate_capa(capa_type, action_text, owner):
     return True
 
 def create_capa(
+    ncr_id,
     capa_type,
     action_text,
     owner,
@@ -44,7 +45,8 @@ def create_capa(
         "due_date": due_date,
         "status": "Open",
         "implemented_at": None,
-        "effectiveness_check_due": None
+        "effectiveness_check_due": None,
+        "ncr_id": ncr_id,
     }
 
     return capa

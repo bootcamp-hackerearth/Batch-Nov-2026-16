@@ -1,4 +1,7 @@
 
+from data.storage import load_records, save_records
+
+
 def verify_effectiveness(capa, owner, result, evidence, verified_at):
 
     # Check whether CAPA is implemented
@@ -25,5 +28,31 @@ def verify_effectiveness(capa, owner, result, evidence, verified_at):
     capa["effectiveness_result"] = result
     capa["evidence"] = evidence
     capa["verified_at"] = verified_at
+
+    # Reopen NCR if CAPA is not effective
+    if result == "not_effective":
+
+        ncr_records = load_records()
+
+        for ncr in ncr_records:
+
+            if ncr.get("ncr_id") == capa["ncr_id"]:
+
+                current_status = ncr["status"]
+
+                ncr["status"] = "investigating"
+
+                if "transition_log" not in ncr:
+                    ncr["transition_log"] = []
+
+                ncr["transition_log"].append({
+                    "from_status": current_status,
+                    "to_status": "investigating",
+                    "actor": owner,
+                    "time": verified_at.isoformat()
+                })
+
+                save_records(ncr_records)
+                break
 
     return capa

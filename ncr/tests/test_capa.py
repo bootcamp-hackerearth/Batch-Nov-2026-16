@@ -13,7 +13,8 @@ def test_corrective_capa_valid_due_date():
         action_text="Fix the root cause",
         owner="John",
         rca_approved_at=date(2026, 12, 5),
-        due_date=date(2026, 12, 25)
+        due_date=date(2026, 12, 25),
+        ncr_id="NCR-001",
     )
 
     assert capa["type"] == "corrective"
@@ -29,7 +30,8 @@ def test_corrective_capa_invalid_due_date():
             action_text="Fix the root cause",
             owner="John",
             rca_approved_at=date(2026, 12, 5),
-            due_date=date(2027, 1, 10)
+            due_date=date(2027, 1, 10),
+            ncr_id="NCR-001",
         )
 
 
@@ -41,7 +43,8 @@ def test_preventive_capa_valid_due_date():
         action_text="Prevent similar issues elsewhere",
         owner="Alex",
         rca_approved_at=date(2026, 12, 5),
-        due_date=date(2027, 1, 20)
+        due_date=date(2027, 1, 20),
+        ncr_id="NCR-001",
     )
 
     assert capa["type"] == "preventive"
@@ -56,7 +59,8 @@ def test_preventive_capa_invalid_due_date():
             action_text="Prevent similar issues",
             owner="Alex",
             rca_approved_at=date(2026, 12, 5),
-            due_date=date(2027, 2, 10)
+            due_date=date(2027, 2, 10),
+            ncr_id="NCR-001",
         )
 
 
@@ -69,7 +73,8 @@ def test_due_date_before_rca_approval():
             action_text="Fix issue",
             owner="John",
             rca_approved_at=date(2026, 12, 5),
-            due_date=date(2026, 12, 4)
+            due_date=date(2026, 12, 4),
+            ncr_id="NCR-001",
         )
 
 
@@ -81,7 +86,8 @@ def test_effectiveness_check_due_date():
         action_text="Fix issue",
         owner="John",
         rca_approved_at=date(2026, 12, 5),
-        due_date=date(2026, 12, 25)
+        due_date=date(2026, 12, 25),
+        ncr_id="NCR-001",
     )
 
     capa = implement_capa(
@@ -105,8 +111,10 @@ def test_invalid_capa_type():
             action_text="Test action",
             owner="John",
             rca_approved_at=date(2026, 12, 5),
-            due_date=date(2026, 12, 20)
+            due_date=date(2026, 12, 20),
+            ncr_id="NCR-001",
         )
+
 
 
 # Test 8: Prevent duplicate implementation
@@ -117,7 +125,8 @@ def test_capa_already_implemented():
         action_text="Fix issue",
         owner="John",
         rca_approved_at=date(2026, 12, 5),
-        due_date=date(2026, 12, 25)
+        due_date=date(2026, 12, 25),
+        ncr_id="NCR-001",
     )
 
     implement_capa(capa, date(2026, 12, 20))

@@ -2,7 +2,15 @@
     {
         "ncr_id": "NCR-001",
         "item_id": "ITEM-101",
-        "status": "open"
+        "status": "investigating",
+        "transition_log": [
+            {
+                "from_status": "open",
+                "to_status": "investigating",
+                "actor": "John",
+                "time": "2027-03-05"
+            }
+        ]
     },
     {
         "source": "incoming",
@@ -111,6 +119,66 @@
             "recipient": "Quality Manager",
             "message": "A critical NCR has been reported.",
             "sent_at": "2026-12-06T12:44:30.615914"
+        }
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-010",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-011",
+        "status": "open",
+        "lot_hold": true,
+        "notification": {
+            "recipient": "Quality Manager",
+            "message": "A critical NCR has been reported.",
+            "sent_at": "2026-12-06T13:01:56.956348"
+        }
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-012",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-013",
+        "status": "open",
+        "lot_hold": true,
+        "notification": {
+            "recipient": "Quality Manager",
+            "message": "A critical NCR has been reported.",
+            "sent_at": "2026-12-06T13:03:42.170875"
         }
     }
 ]

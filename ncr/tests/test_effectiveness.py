@@ -7,6 +7,7 @@ from capa.effectiveness import verify_effectiveness
 
 def valid_capa():
     return {
+        "ncr_id": "NCR-001",
         "type": "corrective",
         "action_text": "Fix the root cause",
         "owner": "John",
