@@ -2,7 +2,7 @@
 import pytest
 from datetime import date, timedelta
 
-from capa.capa import create_capa, implement_capa
+from capa.capa import create_capa, implement_capa, validate_capa
 
 
 # Test 1: Corrective action within 30 days
@@ -124,3 +124,39 @@ def test_capa_already_implemented():
 
     with pytest.raises(ValueError):
         implement_capa(capa, date(2026, 12, 21))
+
+
+# Test 9: Valid corrective CAPA
+def test_valid_corrective_capa():
+    assert validate_capa(
+        "corrective",
+        "Fix the root cause",
+        "John"
+    ) is True
+
+
+# Test 10: Valid preventive CAPA
+def test_valid_preventive_capa():
+    assert validate_capa(
+        "preventive",
+        "Prevent similar issues elsewhere",
+        "Alex"
+    ) is True
+
+
+# Test 11: Empty action text
+def test_empty_action_text():
+    with pytest.raises(ValueError):
+        validate_capa("corrective", "", "John")
+
+
+# Test 12: Empty owner
+def test_empty_owner():
+    with pytest.raises(ValueError):
+        validate_capa("corrective", "Fix the root cause", "")
+
+
+# Test 13: Invalid CAPA type
+def test_invalid_capa_type_validation():
+    with pytest.raises(ValueError):
+        validate_capa("invalid", "Fix the issue", "John")

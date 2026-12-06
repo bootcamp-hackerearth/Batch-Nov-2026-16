@@ -3,6 +3,22 @@ from datetime import timedelta
 from .validators import validate_due_date
 
 
+def validate_capa(capa_type, action_text, owner):
+
+    # Check CAPA type
+    if capa_type.lower() not in ["corrective", "preventive"]:
+        raise ValueError("CAPA type must be corrective or preventive")
+
+    # Check action description
+    if not action_text or not action_text.strip():
+        raise ValueError("Action description is required")
+
+    # Check owner
+    if not owner or not owner.strip():
+        raise ValueError("CAPA owner is required")
+
+    return True
+
 def create_capa(
     capa_type,
     action_text,
@@ -11,6 +27,8 @@ def create_capa(
     due_date
 ):
 
+ # Validate CAPA details
+    validate_capa(capa_type, action_text, owner)
     # Validate CAPA due date
     validate_due_date(
         capa_type,

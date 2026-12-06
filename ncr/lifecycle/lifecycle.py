@@ -1,3 +1,4 @@
+from data.storage import load_records, save_records
 
 ALLOWED = {
     "open": ["contained"],
@@ -66,3 +67,48 @@ def validate_lifecycle_transition(
             )
 
     return True
+
+
+def update_ncr_status(
+    ncr_id,
+    new_status,
+    containment_done=False,
+    rca_approved=False,
+    all_capas_verified=False,
+    closing_note="",
+    actor_role=""
+):
+
+    # Load existing NCR records
+    ncr_records = load_records()
+
+    # Find the NCR using its ID
+    for ncr in ncr_records:
+
+        if ncr.get("ncr_id") == ncr_id:
+
+            # Get current status
+            current_status = ncr["status"]
+
+            # Validate the requested transition
+            validate_lifecycle_transition(
+                current_status=current_status,
+                new_status=new_status,
+                containment_done=containment_done,
+                rca_approved=rca_approved,
+                all_capas_verified=all_capas_verified,
+                closing_note=closing_note,
+                actor_role=actor_role
+            )
+
+            # Update NCR status
+            ncr["status"] = new_status
+
+            # Save updated records
+            save_records(ncr_records)
+
+            print(f"NCR status updated to {new_status}")
+
+            return ncr
+
+    raise ValueError("NCR not found")

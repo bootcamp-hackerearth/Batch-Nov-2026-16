@@ -1,3 +1,4 @@
+from data.storage import load_records, save_records
 
 ALLOWED_SOURCES = [
     "incoming",
@@ -58,13 +59,29 @@ def notify_quality_manager(ncr):
         print("Notification sent to Quality Manager.")
 
 
+
 def create_ncr(data):
 
     # First validate the NCR
     validate_ncr(data)
 
+    # Load existing NCR records
+    ncr_records = load_records()
+
+    # Generate NCR ID
+    data["ncr_id"] = f"NCR-{len(ncr_records) + 1:03d}"
+
+    # Set initial status
+    data["status"] = "open"
+
     # Notify Quality Manager if severity is critical
     notify_quality_manager(data)
+
+    # Add new NCR to existing records
+    ncr_records.append(data)
+
+    # Save all records
+    save_records(ncr_records)
 
     print("\nNCR created successfully.")
 

@@ -30,6 +30,10 @@ def detect_repeats(new_ncr, existing_ncrs, now=None):
         if ncr.get("root_cause_category") != category:
             continue
 
+        # Check whether NCR is open or closed
+        if ncr.get("status") not in ["open", "closed"]:
+            continue
+
         detected_at = ncr.get("detected_at")
 
         if not detected_at:

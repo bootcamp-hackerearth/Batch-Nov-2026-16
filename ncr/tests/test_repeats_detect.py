@@ -17,11 +17,12 @@ def test_detect_repeat_ncr():
 
     existing_ncrs = [
         {
-            "ncr_id": "NCR-001",
-            "item_id": "ITEM-101",
-            "root_cause_category": "Material Defect",
-            "detected_at": now - timedelta(days=60)
-        }
+         "ncr_id": "NCR-001",
+        "item_id": "ITEM-101",
+        "root_cause_category": "Material Defect",
+         "detected_at": now - timedelta(days=60),
+         "status": "open"
+}
     ]
 
     result = detect_repeats(new_ncr, existing_ncrs, now)
@@ -174,3 +175,101 @@ def test_add_records_to_systemic_review_list():
     assert len(systemic_review_list) == 2
     assert new_ncr in systemic_review_list
     assert existing_ncr in systemic_review_list
+
+
+def test_detect_repeat_closed_ncr():
+
+    now = datetime(2026, 12, 5)
+
+    new_ncr = {
+        "ncr_id": "NCR-002",
+        "item_id": "ITEM-101",
+        "root_cause_category": "Material Defect"
+    }
+
+    existing_ncrs = [
+        {
+            "ncr_id": "NCR-001",
+            "item_id": "ITEM-101",
+            "root_cause_category": "Material Defect",
+            "detected_at": now - timedelta(days=60),
+            "status": "closed"
+        }
+    ]
+
+    result = detect_repeats(new_ncr, existing_ncrs, now)
+
+    assert len(result) == 1    
+
+
+def test_detect_repeat_ignores_other_status():
+
+    now = datetime(2026, 12, 5)
+
+    new_ncr = {
+        "ncr_id": "NCR-002",
+        "item_id": "ITEM-101",
+        "root_cause_category": "Material Defect"
+    }
+
+    existing_ncrs = [
+        {
+            "ncr_id": "NCR-001",
+            "item_id": "ITEM-101",
+            "root_cause_category": "Material Defect",
+            "detected_at": now - timedelta(days=60),
+            "status": "investigating"
+        }
+    ]
+
+    result = detect_repeats(new_ncr, existing_ncrs, now)
+
+    assert len(result) == 0
+
+
+def test_detect_repeat_exactly_180_days_old():
+
+    now = datetime(2026, 12, 5)
+
+    new_ncr = {
+        "ncr_id": "NCR-002",
+        "item_id": "ITEM-101",
+        "root_cause_category": "Material Defect"
+    }
+
+    existing_ncrs = [
+        {
+            "ncr_id": "NCR-001",
+            "item_id": "ITEM-101",
+            "root_cause_category": "Material Defect",
+            "detected_at": now - timedelta(days=180),
+            "status": "open"
+        }
+    ]
+
+    result = detect_repeats(new_ncr, existing_ncrs, now)
+
+    assert len(result) == 1
+def test_detect_repeat_older_than_180_days():
+
+    now = datetime(2026, 12, 5)
+
+    new_ncr = {
+        "ncr_id": "NCR-002",
+        "item_id": "ITEM-101",
+        "root_cause_category": "Material Defect"
+    }
+
+    existing_ncrs = [
+        {
+            "ncr_id": "NCR-001",
+            "item_id": "ITEM-101",
+            "root_cause_category": "Material Defect",
+            "detected_at": now - timedelta(days=181),
+            "status": "closed"
+        }
+    ]
+
+    result = detect_repeats(new_ncr, existing_ncrs, now)
+
+    assert len(result) == 0
