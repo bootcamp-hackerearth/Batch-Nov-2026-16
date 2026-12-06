@@ -69,6 +69,9 @@ def validate_lifecycle_transition(
     return True
 
 
+from datetime import datetime
+
+
 def update_ncr_status(
     ncr_id,
     new_status,
@@ -76,7 +79,8 @@ def update_ncr_status(
     rca_approved=False,
     all_capas_verified=False,
     closing_note="",
-    actor_role=""
+    actor_role="",
+    actor=""
 ):
 
     # Load existing NCR records
@@ -100,6 +104,20 @@ def update_ncr_status(
                 closing_note=closing_note,
                 actor_role=actor_role
             )
+
+            # Create audit log entry
+            transition = {
+                "from_status": current_status,
+                "to_status": new_status,
+                "actor": actor,
+                "time": datetime.now().isoformat()
+            }
+
+            # Add transition to audit history
+            if "transition_log" not in ncr:
+                ncr["transition_log"] = []
+
+            ncr["transition_log"].append(transition)
 
             # Update NCR status
             ncr["status"] = new_status

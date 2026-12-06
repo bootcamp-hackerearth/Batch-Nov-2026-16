@@ -194,9 +194,24 @@ def test_update_ncr_status():
     with patch("lifecycle.lifecycle.load_records", return_value=records), \
          patch("lifecycle.lifecycle.save_records") as mock_save:
 
-        result = update_ncr_status("NCR-001", "contained")
+        result = update_ncr_status(
+            "NCR-001",
+            "contained",
+            actor="Om"
+        )
 
         assert result["status"] == "contained"
+
+        # Check audit trail
+        assert len(result["transition_log"]) == 1
+
+        transition = result["transition_log"][0]
+
+        assert transition["from_status"] == "open"
+        assert transition["to_status"] == "contained"
+        assert transition["actor"] == "Om"
+        assert "time" in transition
+
         mock_save.assert_called_once_with(records)
 
 def test_update_ncr_status_not_found():
@@ -229,3 +244,40 @@ def test_invalid_transition_does_not_save():
             update_ncr_status("NCR-001", "closed")
 
         mock_save.assert_not_called()            
+
+
+
+def test_transition_log_preserves_history():
+
+    from unittest.mock import patch
+
+    records = [
+        {
+            "ncr_id": "NCR-001",
+            "status": "open"
+        }
+    ]
+
+    with patch("lifecycle.lifecycle.load_records", return_value=records), \
+         patch("lifecycle.lifecycle.save_records"):
+
+        update_ncr_status(
+            "NCR-001",
+            "contained",
+            actor="Om"
+        )
+
+        update_ncr_status(
+            "NCR-001",
+            "investigating",
+            actor="Quality Manager"
+        )
+
+        ncr = records[0]
+
+        assert len(ncr["transition_log"]) == 2
+
+        assert ncr["transition_log"][0]["from_status"] == "open"
+        assert ncr["transition_log"][1]["from_status"] == "contained"
+
+        assert ncr["status"] == "investigating"        

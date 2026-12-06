@@ -1,5 +1,5 @@
 from data.storage import load_records, save_records
-
+from datetime import datetime
 ALLOWED_SOURCES = [
     "incoming",
     "in_process",
@@ -50,15 +50,31 @@ def validate_ncr(data):
 
     return True
 
+
+
+
+
+
+
 def notify_quality_manager(ncr):
 
     if ncr["severity"] == "critical":
+
+        # Automatically place the lot on hold
+        ncr["lot_hold"] = True
+
+        # Store notification details
+        ncr["notification"] = {
+            "recipient": "Quality Manager",
+            "message": "A critical NCR has been reported.",
+            "sent_at": datetime.now().isoformat()
+        }
+
         print("\n!!! URGENT NOTIFICATION !!!")
         print("A critical NCR has been reported.")
         print(f"Item ID: {ncr['item_id']}")
+        print("Lot placed on hold automatically.")
         print("Notification sent to Quality Manager.")
-
-
 
 def create_ncr(data):
 
@@ -85,4 +101,4 @@ def create_ncr(data):
 
     print("\nNCR created successfully.")
 
-    return data
+    return data        

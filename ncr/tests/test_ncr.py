@@ -113,7 +113,6 @@ def test_create_valid_ncr():
 
     assert result == data
 
-
 def test_create_critical_ncr_notification(capsys):
     data = valid_ncr()
     data["severity"] = "critical"
@@ -125,3 +124,8 @@ def test_create_critical_ncr_notification(capsys):
     assert "critical NCR" in captured.out
     assert "Quality Manager" in captured.out
     assert "NCR created successfully" in captured.out
+    assert data["lot_hold"] is True
+    assert data["lot_hold"] is True
+    assert data["notification"]["recipient"] == "Quality Manager"
+    assert data["notification"]["message"] == "A critical NCR has been reported."
+    assert "sent_at" in data["notification"]

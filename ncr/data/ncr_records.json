@@ -1,0 +1,116 @@
+[
+    {
+        "ncr_id": "NCR-001",
+        "item_id": "ITEM-101",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-002",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-003",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-004",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-005",
+        "status": "open",
+        "lot_hold": true
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-006",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-007",
+        "status": "open",
+        "lot_hold": true,
+        "notification": {
+            "recipient": "Quality Manager",
+            "message": "A critical NCR has been reported.",
+            "sent_at": "2026-12-06T12:43:00.656459"
+        }
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "major",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-008",
+        "status": "open"
+    },
+    {
+        "source": "incoming",
+        "item_id": "ITEM-101",
+        "lot_id": "LOT-001",
+        "quantity": 5,
+        "description": "Defective material received",
+        "severity": "critical",
+        "detected_by": "Om",
+        "detected_at": "2026-12-06T10:30:00",
+        "ncr_id": "NCR-009",
+        "status": "open",
+        "lot_hold": true,
+        "notification": {
+            "recipient": "Quality Manager",
+            "message": "A critical NCR has been reported.",
+            "sent_at": "2026-12-06T12:44:30.615914"
+        }
+    }
+]
