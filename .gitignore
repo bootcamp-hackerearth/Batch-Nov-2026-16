@@ -3,4 +3,15 @@
 __pycache__/
 *.pyc
 .venv/
+.mypy_cache/
+.pytest_cache/
 .coverage
+.coverage.*
+/ncr/audit/transition_log.json
+/ncr/audit/transition_log.json.tmp
+/ncr/data/capas.json
+/ncr/data/containments.json
+/ncr/data/ncrs.json
+/ncr/data/rcas.json
+/ncr/data/workspace.json
+/ncr/data/*.json.tmp
