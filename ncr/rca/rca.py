@@ -2,14 +2,16 @@ from datetime import datetime, timezone
 from ncr.models import RCA, Method, NCR, Role, Status,RootCauseCategory
 from ncr.exceptions import DomainError, ValidationError
 
+FIVE_WHY_MIN_CAUSES = 3
+
 def validate_approved_rca(rca: RCA) -> None:
     """Check that an approved RCA still has valid fields, including when it comes from an older
     save.
     A 5-Why analysis needs at least three causes.
     """
     rca.__post_init__()
-    if rca.method == Method.FIVE_WHY and len(rca.cause_chain) < 3:
-        raise ValidationError("5-Why requires at least 3 cause levels")
+    if rca.method == Method.FIVE_WHY and len(rca.cause_chain) < FIVE_WHY_MIN_CAUSES:
+        raise ValidationError(f"5-Why requires at least {FIVE_WHY_MIN_CAUSES} cause levels")
 
 def add_rca(
     ncr: NCR,

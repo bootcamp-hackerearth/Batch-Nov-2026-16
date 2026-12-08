@@ -30,7 +30,9 @@ def test_critical_ncr_returns_notification_with_alert():
     assert str(ncr.ncr_id) in actions[0]
     assert "Severity: Critical" in actions[0]
     assert "Status: Open" in actions[0]
-    assert containment_alerts([ncr], Role.QUALITY_MANAGER) == actions
+    alert, = containment_alerts([ncr], Role.QUALITY_MANAGER)
+    assert alert.startswith("CRITICAL NCR AWAITING CONTAINMENT\n")
+    assert alert.split("\n", 1)[1] == actions[0].split("\n", 1)[1]
     assert containment_alerts([ncr], Role.PRODUCTION_ENGINEER) == []
     assert "To: Quality Manager" in actions[0]
     assert "Initiate containment immediately" in actions[0]

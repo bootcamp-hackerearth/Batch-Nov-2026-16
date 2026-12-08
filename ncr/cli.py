@@ -12,7 +12,9 @@ from uuid import UUID
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ncr.application import (
+    ApplicationState,
     MIN_ID_LENGTH,
+    find_id,
     handle_audit_view,
     handle_capa_create,
     handle_capa_escalate,
@@ -32,26 +34,29 @@ from ncr.application import (
     handle_quality_alerts,
     handle_reminders,
     handle_repeat_report,
-    run_operation as application_run_operation,
+    run_operation,
 )
+from ncr.exceptions import DomainError
 from ncr.models import CapaType, EffectivenessResult, Entity, Method, Role, RootCauseCategory, Severity, Source
+from ncr.rca.rca import FIVE_WHY_MIN_CAUSES
 
 # INPUT HELPERS
 def ask(prompt: str) -> str:
     """Prompt for a required text value.
     Strip surrounding spaces and ask again if the answer is blank.
     """
+    question = prompt
     while True:
-        value = input(f"{prompt}: ").strip()
+        value = input(f"{question}: ").strip()
         if value:
             return value
-        print("This field cannot be empty.")
+        question = f"{prompt} is required"
 
-def ask_optional(prompt: str) -> str | None:
+def ask_optional(prompt: str, skip_hint: str = "Enter to skip") -> str | None:
     """Prompt for text the user can skip.
     Return None when the user presses Enter without entering a value.
     """
-    value = input(f"{prompt} (press Enter to skip): ").strip()
+    value = input(f"{prompt} ({skip_hint}): ").strip()
     return value or None
 
 def choose_option(title: str, labels: list[str], exit_label: str | None = None) -> int:
@@ -64,15 +69,16 @@ def choose_option(title: str, labels: list[str], exit_label: str | None = None) 
     if exit_label is not None:
         print(f"0. {exit_label}")
 
+    prompt = "\nSelect an option"
     while True:
-        value = input("\nSelect an option: ").strip()
+        value = input(f"{prompt}: ").strip()
         try:
             number = int(value)
         except ValueError:
             number = -1
         if 1 <= number <= len(labels) or (number == 0 and exit_label is not None):
             return number
-        print("Invalid option. Select one of the displayed numbers.")
+        prompt = "Invalid option. Enter one of the numbers above"
 
 def ask_choice(prompt: str, choices: list[str]) -> str:
     """Ask the user to pick a field value from a numbered list.
@@ -90,68 +96,87 @@ def ask_quantity() -> Decimal:
     """Read the quantity as a decimal number.
     The core checks whether the quantity is valid for an NCR.
     """
+    prompt = "Quantity (positive decimal number)"
     while True:
         try:
-            return Decimal(ask("Quantity (positive decimal number)"))
+            return Decimal(input(f"{prompt}: ").strip())
         except InvalidOperation:
-            print("Enter a valid decimal number.")
+            prompt = "Enter the quantity as a decimal number"
 
 def ask_date(prompt: str) -> date:
     """Ask for a calendar date in the displayed YYYY-MM-DD format.
     Keep asking if the date cannot be read.
     """
+    question = f"{prompt} (YYYY-MM-DD)"
     while True:
         try:
-            return date.fromisoformat(ask(f"{prompt} (YYYY-MM-DD)"))
+            return date.fromisoformat(input(f"{question}: ").strip())
         except ValueError:
-            print("Enter a date in YYYY-MM-DD format.")
+            question = f"{prompt} needs the YYYY-MM-DD format"
 
 def ask_implementation_time() -> datetime | None:
-    """Read the time the CAPA was implemented and pass it to the core for validation.
+    """Read an implementation timestamp with a time zone.
     An empty answer lets the application use the current time.
     """
+    prompt = "Implementation time"
+    hint = "e.g. 2026-12-15T10:30:00+00:00, or Enter for now"
     while True:
-        value = ask_optional("Implementation time (ISO 8601 with timezone, or Enter for now)")
+        value = ask_optional(prompt, hint)
         if value is None:
             return None
         try:
-            return datetime.fromisoformat(value)
+            timestamp = datetime.fromisoformat(value)
         except ValueError:
-            print("Enter a valid ISO 8601 timestamp.")
+            prompt = "Invalid time. Enter an ISO 8601 timestamp with a time zone"
+        else:
+            if timestamp.utcoffset() is not None:
+                return timestamp
+            prompt = "Include a time zone, such as +00:00"
+        hint = "Enter for now"
 
 
 def ask_affected_material() -> tuple[UUID | None, str | None]:
-    """Ask for a lot UUID, a serial number, or both.
-    If a lot ID is entered, make sure it is a UUID before sending it to the core.
+    """Check the lot UUID before asking for a serial number.
+    Require a serial number when the user skips the lot.
     """
+    prompt = "Lot UUID"
     while True:
-        lot_text = ask_optional("Lot UUID")
-        serial_no = ask_optional("Serial number")
+        lot_text = ask_optional(prompt, "Enter to use a serial number")
+        if lot_text is None:
+            return None, ask("Serial number")
+
         try:
-            lot_id = UUID(lot_text) if lot_text else None
-            return lot_id, serial_no
+            lot_id = UUID(lot_text)
         except ValueError:
-            print("Enter a valid UUID.")
+            prompt = "Invalid lot UUID. Enter a valid UUID"
+            continue
 
-def ask_record_id(label: str) -> str:
-    """Ask for an NCR or CAPA ID using the application's minimum prefix length.
-    The application checks that the supplied prefix identifies one record.
-    """
-    return ask(f"{label} ID (full UUID or at least {MIN_ID_LENGTH} characters)")
+        return lot_id, ask_optional("Serial number")
 
-def pause() -> None:
-    """Wait for Enter before showing the menu again.
-    This gives the user time to read the result of the previous operation.
+def ask_record_id(label: str) -> str | None:
+    """Find the NCR or CAPA before asking for the rest of the form.
+    An empty collection or a Back choice returns the user to the menu.
     """
-    input("\nPress Enter to return to the menu...")
+    try:
+        state = ApplicationState.load()
+    except DomainError as error:
+        print(f"\nError: {error}")
+        return None
 
-# OPERATION RUNNER
-def run_operation(handler, **values: object) -> None:
-    """Pass menu inputs to the application function that handles the selected action.
-    Pause afterward so the result stays visible.
-    """
-    application_run_operation(handler, **values)
-    pause()
+    ids = [ncr.ncr_id for ncr in state.ncrs] if label == "NCR" else [capa.capa_id for capa in state.capas]
+    if not ids:
+        print(f"No {label} records found.")
+        return None
+
+    prompt = f"{label} ID (full UUID or first {MIN_ID_LENGTH}+ characters, 0 to go back)"
+    while True:
+        value = input(f"{prompt}: ").strip()
+        if value == "0":
+            return None
+        try:
+            return str(find_id(value, ids, label))
+        except DomainError as error:
+            prompt = f"{error} Enter another ID or 0 to go back"
 
 # NCR MENU
 def ncr_menu() -> None:
@@ -203,10 +228,14 @@ def ncr_menu() -> None:
 
         elif choice == 3:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             run_operation(handle_ncr_show, ncr_id=ncr_id)
 
         elif choice == 4:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             actor = ask("Actor (person performing the closure)")
 
             actor_role = ask_choice(
@@ -226,14 +255,14 @@ def ncr_menu() -> None:
 
 # CONTAINMENT MENU
 def containment_menu() -> None:
-    """Show the critical alert queue and options to record, list, or check containment.
+    """Show options to record containment, check reminders, or view critical alerts.
     A completed action asks who recorded the completion.
     """
-    application_run_operation(handle_quality_alerts)
     while True:
         choice = choose_option(
             "Containment management",
-            ["Add containment", "List containment records", "Generate containment reminder"],
+            ["Add containment", "List containment records", "Generate containment reminder",
+             "View critical containment alerts"],
             "Back",
         )
         if choice == 0:
@@ -241,12 +270,14 @@ def containment_menu() -> None:
 
         if choice == 1:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             action = ask("Containment action")
             owner = ask("Owner (person responsible)")
 
             completed = ask_yes_no("Is containment completed?")
             lot_hold = ask_yes_no(
-                "Has the affected lot been placed on hold?"
+                "Is the affected material on hold?"
             )
 
             actor = None
@@ -271,10 +302,14 @@ def containment_menu() -> None:
 
         elif choice == 3:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             run_operation(
                 handle_containment_reminder,
                 ncr_id=ncr_id,
             )
+        elif choice == 4:
+            run_operation(handle_quality_alerts)
 
 # INVESTIGATION AND RCA MENU
 def rca_menu() -> None:
@@ -292,6 +327,8 @@ def rca_menu() -> None:
 
         if choice == 1:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             actor = ask(
                 "Actor (person starting the investigation)"
             )
@@ -304,6 +341,8 @@ def rca_menu() -> None:
 
         elif choice == 2:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
 
             method = ask_choice(
                 "RCA method",
@@ -312,20 +351,17 @@ def rca_menu() -> None:
 
             problem_statement = ask("Problem statement")
 
+            minimum = FIVE_WHY_MIN_CAUSES if method == Method.FIVE_WHY.value else 1
+            prompt = f"Number of causes (at least {minimum})"
             while True:
                 try:
-                    count = int(
-                        ask("Number of causes (positive whole number)")
-                    )
-
-                    if count < 1:
-                        print("Enter at least one cause.")
-                        continue
-
-                    break
-
+                    count = int(input(f"{prompt}: ").strip())
                 except ValueError:
-                    print("Enter a valid whole number.")
+                    prompt = "Enter the number of causes as a whole number"
+                    continue
+                if count >= minimum:
+                    break
+                prompt = f"Enter at least {minimum} {'cause' if minimum == 1 else 'causes'}"
 
             cause_chain = [
                 ask(f"Cause {index}")
@@ -372,6 +408,8 @@ def capa_menu() -> None:
 
         if choice == 1:
             ncr_id = ask_record_id("NCR")
+            if ncr_id is None:
+                continue
             capa_type = ask_choice(
                 "CAPA type",
                 [value.value for value in CapaType],
@@ -393,6 +431,8 @@ def capa_menu() -> None:
             run_operation(handle_capa_list)
         elif choice == 3:
             capa_id = ask_record_id("CAPA")
+            if capa_id is None:
+                continue
             actor = ask("Actor (person marking implementation)")
             run_operation(
                 handle_capa_implement,
@@ -402,6 +442,8 @@ def capa_menu() -> None:
             )
         elif choice == 4:
             capa_id = ask_record_id("CAPA")
+            if capa_id is None:
+                continue
             run_operation(handle_capa_escalate, capa_id=capa_id)
 
 # EFFECTIVENESS MENU
@@ -414,21 +456,22 @@ def effectiveness_menu() -> None:
         if choice == 0:
             return
 
-        if choice == 1:
-            capa_id = ask_record_id("CAPA")
-            result = ask_choice(
-                "Effectiveness result",
-                [value.value for value in EffectivenessResult],
-            )
-            evidence = ask("Evidence reference")
-            actor = ask("Actor (person performing verification)")
-            run_operation(
-                handle_effectiveness_verify,
-                capa_id=capa_id,
-                result=result,
-                evidence=evidence,
-                actor=actor,
-            )
+        capa_id = ask_record_id("CAPA")
+        if capa_id is None:
+            continue
+        result = ask_choice(
+            "Effectiveness result",
+            [value.value for value in EffectivenessResult],
+        )
+        evidence = ask("Evidence reference")
+        actor = ask("Actor (person performing verification)")
+        run_operation(
+            handle_effectiveness_verify,
+            capa_id=capa_id,
+            result=result,
+            evidence=evidence,
+            actor=actor,
+        )
 
 def reports_menu() -> None:
     """Open the selected report, reminders, or critical alerts.

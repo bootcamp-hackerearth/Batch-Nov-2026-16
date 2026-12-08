@@ -3,14 +3,14 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 from ncr.models import NCR, Role, Severity, Source, Status
 
-def generate_ncr_notification(ncr: NCR) -> str:
-    """Build the message shown after an NCR is created.
+def generate_ncr_notification(ncr: NCR, heading: str = "NCR CREATED SUCCESSFULLY") -> str:
+    """Describe an NCR using the heading supplied by the caller.
     A critical report includes the affected lot or serial number and asks the Quality Manager to
     start containment.
     """
 
     notification = (
-        "NCR CREATED SUCCESSFULLY\n"
+        f"{heading}\n"
         f"NCR ID: {ncr.ncr_id}\n"
         f"Severity: {ncr.severity.value.title()}\n"
         f"Status: {ncr.status.value.title()}"
@@ -35,7 +35,7 @@ def containment_alerts(ncrs: list[NCR], recipient: Role) -> list[str]:
     if recipient != Role.QUALITY_MANAGER:
         return []
     return [
-        generate_ncr_notification(ncr)
+        generate_ncr_notification(ncr, "CRITICAL NCR AWAITING CONTAINMENT")
         for ncr in ncrs
         if ncr.severity == Severity.CRITICAL and ncr.status == Status.OPEN
     ]

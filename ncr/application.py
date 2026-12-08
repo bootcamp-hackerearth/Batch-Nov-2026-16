@@ -17,7 +17,7 @@ from ncr.exceptions import ConflictError, DomainError, PersistenceError, RecordN
 from ncr.intake.ncr import containment_alerts, raise_ncr
 from ncr.lifecycle.transitions import close_ncr, transition_ncr
 from ncr.models import (
-    CAPA, NCR, RCA, CapaType, Containment, EffectivenessResult,
+    CAPA, NCR, RCA, CapaStatus, CapaType, Containment, EffectivenessResult,
     Method, Role, RootCauseCategory, Severity, Source, Status,
 )
 from ncr.rca.rca import add_rca
@@ -164,7 +164,7 @@ def print_ncr(ncr: NCR) -> None:
 
 def print_capa(capa: CAPA) -> None:
     """Print the CAPA's owner, status, and due dates.
-    Include the effectiveness result and evidence when available.
+    Show the effectiveness deadline once the action has been implemented.
     """
     print(f"\nCAPA ID: {capa.capa_id}")
     print(f"NCR ID: {capa.ncr_id}")
@@ -174,7 +174,10 @@ def print_capa(capa: CAPA) -> None:
     print(f"Due date: {capa.due_date}")
     print(f"Status: {capa.status.value}")
     print(f"Implemented at: {capa.implemented_at}")
-    print(f"Effectiveness check due: {capa.effectiveness_check_due}")
+    if capa.status in (CapaStatus.OPEN, CapaStatus.IN_PROGRESS) or capa.implemented_at is None:
+        print("Effectiveness check due: after implementation")
+    else:
+        print(f"Effectiveness check due: {capa.effectiveness_check_due}")
     result = capa.effectiveness_result
     print(f"Effectiveness result: {result.value if result else None}")
     print(f"Evidence: {capa.evidence_ref}")
@@ -187,7 +190,7 @@ def print_containment(containment: Containment) -> None:
     print(f"Action: {containment.action}")
     print(f"Owner: {containment.owner}")
     print(f"Completed at: {containment.done_at}")
-    print(f"Lot hold: {containment.lot_hold}")
+    print(f"Material on hold: {'Yes' if containment.lot_hold else 'No'}")
 
 # NCR OPERATIONS
 def handle_ncr_create(
@@ -251,10 +254,11 @@ def handle_ncr_show(state: ApplicationState, ncr_id: str) -> None:
     if containment is None:
         print("Containment: not recorded")
     else:
+        hold = "yes" if containment.lot_hold else "no"
         print(
             f"Containment: {containment.action} "
             f"(owner {containment.owner}, done at {containment.done_at}, "
-            f"lot hold {containment.lot_hold})"
+            f"material on hold {hold})"
         )
         print(
             f"Containment late: "
@@ -355,13 +359,14 @@ def handle_containment_list(state: ApplicationState) -> None:
 
 def handle_containment_reminder(state: ApplicationState, ncr_id: str) -> None:
     """Show the containment reminder for one NCR.
-    The NCR must have a containment record, and completed actions need no reminder.
+    Show the deadline if containment has yet to be recorded.
     """
     ncr = get_ncr(state, ncr_id)
     containment = get_containment(state, ncr.ncr_id)
 
     if containment is None:
-        raise RecordNotFoundError("No containment record found.")
+        print(f"No containment recorded. Deadline: {containment_deadline(ncr)}")
+        return
 
     reminder = generate_containment_reminder(ncr, containment)
 
@@ -667,8 +672,7 @@ def handle_reminders(state: ApplicationState) -> None:
     """Show reminders for pending containment and due effectiveness checks.
     Also show escalations for overdue open CAPAs.
     """
-    print("\nCONTAINMENT REMINDERS")
-
+    messages = []
     for ncr in state.ncrs:
         containment = get_containment(state, ncr.ncr_id)
 
@@ -676,20 +680,23 @@ def handle_reminders(state: ApplicationState) -> None:
             reminder = generate_containment_reminder(ncr, containment)
 
             if reminder:
-                print(f"\n{reminder}")
-
-    print("\nCAPA REMINDERS")
+                messages.append(reminder)
 
     for capa in state.capas:
         effectiveness_reminder = create_effectiveness_reminder(capa)
 
         if effectiveness_reminder:
-            print(effectiveness_reminder)
+            messages.append(effectiveness_reminder)
 
         escalation = escalate_overdue_capa(capa)
 
         if escalation:
-            print(escalation)
+            messages.append(escalation)
+
+    if messages:
+        print("\n\n".join(messages))
+    else:
+        print("No reminders or escalations.")
 
 # AUDIT LOG
 def handle_audit_view(state: ApplicationState, entity: str | None) -> None:
@@ -732,8 +739,5 @@ def run_operation(handler, **values: object) -> None:
         state = ApplicationState.load()
         handler(state, **values)
 
-    except DomainError as error:
-        print(f"\nError ({error.status_code}): {error}")
-
-    except (ValueError, InvalidOperation) as error:
+    except (DomainError, ValueError, InvalidOperation) as error:
         print(f"\nError: {error}")
