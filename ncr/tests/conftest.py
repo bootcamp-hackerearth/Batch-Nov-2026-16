@@ -7,6 +7,9 @@ from ncr.models import *
 
 @pytest.fixture
 def sample_ncr():
+    """Build a valid open NCR for each test that needs one.
+    It starts with a known lot and a major defect.
+    """
     return NCR(
         ncr_id=uuid4(),
         source=Source.INCOMING,
@@ -24,6 +27,9 @@ def sample_ncr():
 
 @pytest.fixture
 def sample_rca(sample_ncr):
+    """Build an approved 5-Why RCA for the sample NCR.
+    The cause chain starts with three entries so tests can use it as a valid approval.
+    """
     return RCA(
         ncr_id=sample_ncr.ncr_id,
         method=Method.FIVE_WHY,
@@ -40,6 +46,9 @@ def sample_rca(sample_ncr):
 
 @pytest.fixture
 def sample_capa(sample_ncr):
+    """Build an open corrective action linked to the sample NCR.
+    Implementation time, verification result, and evidence start empty.
+    """
     return CAPA(
         capa_id=uuid4(),
         ncr_id=sample_ncr.ncr_id,
@@ -55,11 +64,10 @@ def sample_capa(sample_ncr):
     )
 
 @pytest.fixture
-def audit_log(tmp_path):
-    log = AuditLog()
-    log._storage_path = tmp_path / "transition_log.json"
-    log._entries.clear()
-
-    yield log
-
-    log._entries.clear()
+def audit_log(tmp_path, monkeypatch):
+    """Set up an audit log with a fresh file path for each test.
+    The test writes stay in a temporary directory.
+    """
+    monkeypatch.setattr(AuditLog, "_instance", None)
+    monkeypatch.setattr(AuditLog, "_storage_path", tmp_path / "transition_log.json")
+    return AuditLog()

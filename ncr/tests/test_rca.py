@@ -2,9 +2,12 @@ from dataclasses import replace
 import pytest
 from ncr.rca.rca import add_rca
 from ncr.models import Method, RootCauseCategory, Role, Status
-from ncr.exceptions import DomainError
+from ncr.exceptions import DomainError, ValidationError
 
 def test_add_rca_creates_and_approves_rca(sample_ncr):
+    """Approve a 5-Why RCA for an NCR under investigation.
+    The result should link back to that NCR and include the engineer and approval time.
+    """
     ncr = replace(sample_ncr, status=Status.INVESTIGATING)
 
     rca = add_rca(
@@ -27,6 +30,9 @@ def test_add_rca_creates_and_approves_rca(sample_ncr):
     assert rca.approved_at.tzinfo is not None
 
 def test_add_rca_rejects_ncr_outside_investigation(sample_ncr):
+    """Try to add an RCA while the NCR is still open.
+    The record must first reach investigation.
+    """
     ncr = replace(sample_ncr, status=Status.OPEN)
 
     with pytest.raises(
@@ -44,6 +50,9 @@ def test_add_rca_rejects_ncr_outside_investigation(sample_ncr):
         )
 
 def test_add_rca_rejects_non_quality_engineer_approver(sample_ncr):
+    """Submit an RCA with a different engineering role as approver.
+    Approval requires the Quality Engineer role.
+    """
     ncr = replace(sample_ncr, status=Status.INVESTIGATING)
 
     with pytest.raises(
@@ -61,6 +70,9 @@ def test_add_rca_rejects_non_quality_engineer_approver(sample_ncr):
         )
 
 def test_add_rca_rejects_ncr_raiser_as_approver(sample_ncr):
+    """Ask the person who detected the issue to approve the RCA.
+    The function must require a different approver.
+    """
     ncr = replace(sample_ncr, status=Status.INVESTIGATING)
 
     with pytest.raises(
@@ -77,45 +89,15 @@ def test_add_rca_rejects_ncr_raiser_as_approver(sample_ncr):
             approver_role=Role.QUALITY_ENGINEER,
         )
 
-def test_add_rca_rejects_empty_problem_statement(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
-
-    with pytest.raises(
-        ValueError,
-        match="Problem statement cannot be empty",
-    ):
-        add_rca(
-            ncr=ncr,
-            method=Method.FIVE_WHY,
-            problem_statement=" ",
-            cause_chain=["Cause one", "Cause two", "Cause three"],
-            root_cause_category=RootCauseCategory.MACHINE,
-            approved_by="Quality Engineer",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
-
-def test_add_rca_rejects_empty_cause_chain(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
-
-    with pytest.raises(
-        ValueError,
-        match="Cause chain cannot be empty",
-    ):
-        add_rca(
-            ncr=ncr,
-            method=Method.FIVE_WHY,
-            problem_statement="Product dimension defect",
-            cause_chain=[],
-            root_cause_category=RootCauseCategory.MACHINE,
-            approved_by="Quality Engineer",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
-
 def test_add_rca_rejects_five_why_with_insufficient_cause_levels(sample_ncr):
+    """Submit a 5-Why RCA with two causes.
+    The method requires at least three cause levels.
+        .
+    """
     ncr = replace(sample_ncr, status=Status.INVESTIGATING)
 
     with pytest.raises(
-        ValueError,
+        ValidationError,
         match="5-Why requires at least 3 cause levels",
     ):
         add_rca(
@@ -128,27 +110,16 @@ def test_add_rca_rejects_five_why_with_insufficient_cause_levels(sample_ncr):
             approver_role=Role.QUALITY_ENGINEER,
         )
 
-def test_add_rca_rejects_empty_approver(sample_ncr):
+def test_add_rca_rejects_invalid_approver_role(sample_ncr):
+    """Pass the approver role as plain text to the core operation.
+    The operation requires a valid Role value.
+    """
     ncr = replace(sample_ncr, status=Status.INVESTIGATING)
 
     with pytest.raises(
-        ValueError,
-        match="Approver cannot be empty",
+        ValidationError,
+        match="Invalid approver role",
     ):
-        add_rca(
-            ncr=ncr,
-            method=Method.FIVE_WHY,
-            problem_statement="Product dimension defect",
-            cause_chain=["Cause one", "Cause two", "Cause three"],
-            root_cause_category=RootCauseCategory.MACHINE,
-            approved_by=" ",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
-
-def test_add_rca_rejects_invalid_approver_role(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
-
-    with pytest.raises(ValueError, match="Invalid approver role"):
         add_rca(
             ncr=ncr,
             method=Method.FIVE_WHY,
@@ -159,47 +130,37 @@ def test_add_rca_rejects_invalid_approver_role(sample_ncr):
             approver_role="quality_engineer",
         )
 
-def test_add_rca_rejects_invalid_method(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
+@pytest.fixture
+def approval(sample_ncr):
+    """Provide valid inputs for approving a sample RCA.
+    Individual tests can replace one field at a time to check validation.
+    """
+    return dict(
+        ncr=replace(sample_ncr, status=Status.INVESTIGATING),
+        method=Method.FIVE_WHY, cause_chain=["first", "second", "third"],
+        problem_statement="Defect", root_cause_category=RootCauseCategory.MACHINE,
+        approved_by="Engineer", approver_role=Role.QUALITY_ENGINEER,
+    )
 
-    with pytest.raises(ValueError, match="Invalid RCA method"):
-        add_rca(
-            ncr=ncr,
-            method="invalid",
-            problem_statement="Product dimension defect",
-            cause_chain=["Cause one", "Cause two", "Cause three"],
-            root_cause_category=RootCauseCategory.MACHINE,
-            approved_by="Quality Engineer",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
 
-def test_add_rca_rejects_empty_cause_entry(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
+@pytest.mark.parametrize(("field", "value"), [
+    ("approved_by", None), ("approved_by", ""), ("cause_chain", None), ("cause_chain", []),
+    ("cause_chain", ["cause", " ", "cause"]), ("method", "unknown"),
+    ("root_cause_category", "unknown"), ("problem_statement", " "),
+])
+def test_invalid_rca_inputs_raise_validation_error(approval, field, value):
+    """Replace one valid RCA field with an invalid value.
+    Each case should raise a validation error the caller can handle.
+    """
+    approval[field] = value
+    with pytest.raises(ValidationError):
+        add_rca(**approval)
 
-    with pytest.raises(
-        ValueError,
-        match="Cause chain cannot contain empty entries",
-    ):
-        add_rca(
-            ncr=ncr,
-            method=Method.FIVE_WHY,
-            problem_statement="Product dimension defect",
-            cause_chain=["Cause one", " ", "Cause three"],
-            root_cause_category=RootCauseCategory.MACHINE,
-            approved_by="Quality Engineer",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
 
-def test_add_rca_rejects_invalid_root_cause_category(sample_ncr):
-    ncr = replace(sample_ncr, status=Status.INVESTIGATING)
-
-    with pytest.raises(ValueError, match="Invalid root cause category"):
-        add_rca(
-            ncr=ncr,
-            method=Method.FIVE_WHY,
-            problem_statement="Product dimension defect",
-            cause_chain=["Cause one", "Cause two", "Cause three"],
-            root_cause_category="invalid",
-            approved_by="Quality Engineer",
-            approver_role=Role.QUALITY_ENGINEER,
-        )
+def test_approval_preserves_original_cause_chain(approval):
+    """Approve an RCA and clear the list originally passed in.
+    The approved record should keep its own copy of the causes.
+    """
+    rca = add_rca(**approval)
+    approval["cause_chain"].clear()
+    assert rca.cause_chain == ["first", "second", "third"]

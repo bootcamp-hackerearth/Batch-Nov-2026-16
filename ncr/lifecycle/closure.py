@@ -13,6 +13,7 @@ class ClosureFacts:
     - A closing note
     - Quality Manager authorization
     """
+
     containment_done: bool
     rca_approved: bool
     all_capas_effective: bool
@@ -20,7 +21,9 @@ class ClosureFacts:
     actor_is_quality_manager: bool
 
 def failed_closure_conditions(facts: ClosureFacts) -> List[str]:
-    """Return all conditions that prevent NCR closure."""
+    """List the reasons an NCR cannot close.
+    Return every unmet condition so the caller can show the full list.
+    """
 
     failed = []
 
@@ -49,9 +52,9 @@ def build_closure_facts(
     closing_note: str | None,
     actor_role: Role,
 ) -> ClosureFacts:
-    """
-    Validate the records required for NCR closure (F-06)
-    and build the closure facts.
+    """Check whether the supplied records, closing note, and actor role allow closure.
+    The containment, RCA, and every CAPA must belong to the NCR.
+    Each CAPA must have an effective verification with evidence.
     """
 
     # Containment must exist, belong to this NCR and be completed.
@@ -65,6 +68,7 @@ def build_closure_facts(
     rca_approved = (
         rca is not None
         and rca.ncr_id == ncr_id
+        and isinstance(rca.approved_by, str)
         and bool(rca.approved_by.strip())
         and rca.approved_at is not None
     )
@@ -77,13 +81,16 @@ def build_closure_facts(
             capa.ncr_id == ncr_id
             and capa.status == CapaStatus.VERIFIED
             and capa.effectiveness_result == EffectivenessResult.EFFECTIVE
+            and capa.implemented_at is not None
+            and isinstance(capa.evidence_ref, str)
+            and bool(capa.evidence_ref.strip())
             for capa in capas
         )
     )
 
     # Closing note must contain non-whitespace characters.
     closing_note_entered = (
-        closing_note is not None
+        isinstance(closing_note, str)
         and bool(closing_note.strip())
     )
 

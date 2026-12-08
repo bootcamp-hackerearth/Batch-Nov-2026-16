@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import List, Optional, Tuple
 from uuid import UUID, uuid4
-from ncr.models import NCR, Severity, Source, Status
-from ncr.exceptions import DomainError
+from ncr.models import NCR, Role, Severity, Source, Status
 
 def generate_ncr_notification(ncr: NCR) -> str:
-    """Generate an interface notification after NCR creation."""
+    """Build the message shown after an NCR is created.
+    A critical report includes the affected lot or serial number and asks the Quality Manager to
+    start containment.
+    """
 
     notification = (
         "NCR CREATED SUCCESSFULLY\n"
@@ -16,51 +17,43 @@ def generate_ncr_notification(ncr: NCR) -> str:
     )
 
     if ncr.severity == Severity.CRITICAL:
+        reference = f"Lot {ncr.lot_id}" if ncr.lot_id else f"Serial {ncr.serial_no}"
         notification += (
             "\n\nImmediate action required:\n"
-            "- Notify the Quality Manager within 1 minute.\n"
+            f"To: Quality Manager — {reference} ({ncr.item_id})\n"
+            f"Defect: {ncr.description} (quantity {ncr.quantity})\n"
             "- Initiate containment immediately.\n"
-            "- Place the affected lot on hold."
+            "- Identify the affected material and record the hold during containment."
         )
 
     return notification
 
+def containment_alerts(ncrs: list[NCR], recipient: Role) -> list[str]:
+    """List open critical NCRs that still need containment.
+    Only the Quality Manager role receives this list.
+    """
+    if recipient != Role.QUALITY_MANAGER:
+        return []
+    return [
+        generate_ncr_notification(ncr)
+        for ncr in ncrs
+        if ncr.severity == Severity.CRITICAL and ncr.status == Status.OPEN
+    ]
+
 def raise_ncr(
     source: Source,
     item_id: str,
-    lot_id: Optional[UUID],
-    serial_no: Optional[str],
+    lot_id: UUID | None,
+    serial_no: str | None,
     quantity: Decimal,
     description: str,
     severity: Severity,
     detected_by: str,
-) -> Tuple[NCR, List[str]]:
+    notify=None,
+) -> tuple[NCR, list[str]]:
+    """Create an open NCR and return it with its confirmation message.
+    A critical report also calls notify(role, message) when a notification function is supplied.
     """
-    Raise a non-conformance report (F-01).
-
-    Returns the new NCR and a list of notifications.
-    """
-
-    if lot_id is None and serial_no is None:
-        raise DomainError("Either lot_id or serial_no is required.")
-
-    if not item_id.strip():
-        raise DomainError("Item ID cannot be empty.")
-
-    if not description.strip():
-        raise DomainError("Description cannot be empty.")
-
-    if not detected_by.strip():
-        raise DomainError("Detected by cannot be empty.")
-
-    if quantity <= 0:
-        raise DomainError("Quantity must be greater than zero.")
-
-    if not isinstance(source, Source):
-        raise DomainError("Invalid NCR source.")
-
-    if not isinstance(severity, Severity):
-        raise DomainError("Invalid NCR severity.")
 
     ncr = NCR(
         ncr_id=uuid4(),
@@ -77,11 +70,7 @@ def raise_ncr(
         detected_by=detected_by,
     )
 
-    actions: List[str] = []
-
     notification = generate_ncr_notification(ncr)
-
-    if notification:
-        actions.append(notification)
-
-    return ncr, actions
+    if ncr.severity == Severity.CRITICAL and notify is not None:
+        notify(Role.QUALITY_MANAGER, notification)
+    return ncr, [notification]
