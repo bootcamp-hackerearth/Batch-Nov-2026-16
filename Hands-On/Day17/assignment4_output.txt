@@ -1,0 +1,66 @@
+# Assignment 4 – Blueprint Implementation and Testing
+
+## 1. GET – List Trainees
+
+Command:
+`curl -i http://127.0.0.1:5000/api/v1/trainees`
+
+Output:
+`HTTP/1.1 200 OK`
+
+{
+  "message": "List trainees route",
+  "status": null
+}
+
+## 2. GET – Get One Trainee
+
+Command:
+`curl -i http://127.0.0.1:5000/api/v1/trainees/25`
+
+Output:
+`HTTP/1.1 200 OK`
+
+{
+  "message": "Get one trainee route",
+  "trainee_id": 25
+}
+
+## 3. POST – Create Trainee
+
+Command:
+`curl -i -X POST http://127.0.0.1:5000/api/v1/trainees`
+
+Output:
+`HTTP/1.1 201 CREATED`
+
+{
+  "message": "Create trainee route"
+}
+
+## 4. PUT – Replace Trainee
+
+Command:
+`curl -i -X PUT http://127.0.0.1:5000/api/v1/trainees/25`
+
+Output:
+`HTTP/1.1 200 OK`
+
+{
+  "message": "Replace trainee route",
+  "trainee_id": 25
+}
+
+## 5. DELETE – Delete Trainee
+
+Command:
+`curl -i -X DELETE http://127.0.0.1:5000/api/v1/trainees/25`
+
+Output:
+`HTTP/1.1 204 NO CONTENT`
+
+No response body, as expected for HTTP 204.
+
+## Result
+
+Successfully converted the five trainee routes into a Flask Blueprint and registered it with the `/api/v1/trainees` URL prefix. All five routes were tested successfully.
