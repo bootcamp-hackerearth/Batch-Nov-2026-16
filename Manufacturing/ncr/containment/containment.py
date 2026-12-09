@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta, timezone
 
 from config import (
@@ -30,7 +29,6 @@ def create_containment(ncr, action, owner, done_at=None):
     if not owner or not owner.strip():
         raise ValueError("Containment owner is required")
 
-    # Critical NCRs must automatically place the lot on hold.
     lot_hold = ncr.severity == "critical"
 
     return Containment(
@@ -52,19 +50,3 @@ def is_containment_overdue(ncr, containment, reference_time=None):
         return containment.done_at > deadline
 
     return reference_time > deadline
-
-
-def create_automatic_lot_hold(ncr):
-    """Apply an automatic lot hold when a critical NCR is created."""
-
-    if ncr.severity != "critical":
-        return None
-
-    return Containment(
-        ncr_id=ncr.ncr_id,
-        action="Automatic lot hold applied for critical NCR",
-        owner="System",
-        done_at=None,
-        lot_hold=True,
-    )
-

@@ -3,7 +3,7 @@ import pytest
 from dataclasses import FrozenInstanceError
 
 from ncr.audit import record_transition, get_entity_history
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.lifecycle import transition_ncr
 
 

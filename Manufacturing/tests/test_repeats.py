@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 
 from ncr.models import RCA
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.repeats import find_repeat_ncrs
 
 

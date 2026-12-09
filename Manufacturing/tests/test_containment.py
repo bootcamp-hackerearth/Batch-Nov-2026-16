@@ -2,7 +2,7 @@
 import pytest
 from datetime import datetime, timedelta, timezone
 
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.containment import (
     get_containment_deadline,
     create_containment,

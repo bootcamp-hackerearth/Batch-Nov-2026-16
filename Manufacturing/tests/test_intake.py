@@ -1,7 +1,7 @@
 
 import pytest
 
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 
 
 def test_create_valid_ncr():

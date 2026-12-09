@@ -1,5 +1,5 @@
 
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.notifications import notify_quality_manager
 
 

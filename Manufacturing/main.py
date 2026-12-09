@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
 
-from ncr.intake import create_ncr, AUTOMATIC_HOLDS
+from ncr.intake.ncr import create_ncr, AUTOMATIC_HOLDS
 from ncr.notifications import NOTIFICATIONS
 
 from ncr.containment import (

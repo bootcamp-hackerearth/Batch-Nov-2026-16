@@ -1,7 +1,7 @@
 
 import pytest
 
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.lifecycle import (
     transition_ncr,
     validate_ncr_transition,

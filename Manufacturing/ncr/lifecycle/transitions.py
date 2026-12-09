@@ -1,4 +1,7 @@
 from ncr.audit import record_transition
+from .closure import LifecycleTransitionError, validate_ncr_closure
+
+
 ALLOWED_TRANSITIONS = {
     "open": ["contained"],
     "contained": ["investigating"],
@@ -6,13 +9,6 @@ ALLOWED_TRANSITIONS = {
     "capa_open": ["verifying"],
     "verifying": ["closed", "investigating"],
 }
-
-
-class LifecycleTransitionError(Exception):
-    def __init__(self, status_code, message):
-        self.status_code = status_code
-        self.message = message
-        super().__init__(message)
 
 
 def validate_ncr_transition(
@@ -25,46 +21,24 @@ def validate_ncr_transition(
     closing_note=None,
     actor_role=None,
 ):
-    """
-    Validate an NCR status transition without modifying the database.
-    """
+    """Validate an NCR status transition without modifying the database."""
 
-    # Check whether the requested transition is allowed.
     if to_status not in ALLOWED_TRANSITIONS.get(from_status, []):
         raise LifecycleTransitionError(
             409,
             f"Invalid transition: {from_status} -> {to_status}",
         )
 
-    # Check closure requirements when moving to closed.
     if to_status == "closed":
-        if not containment_done:
-            raise LifecycleTransitionError(
-                422, "Containment is not complete"
-            )
-
-        if not rca_approved:
-            raise LifecycleTransitionError(
-                422, "RCA is not approved"
-            )
-
-        if not all_capas_effective:
-            raise LifecycleTransitionError(
-                422, "All CAPAs must be verified effective"
-            )
-
-        if not closing_note or not closing_note.strip():
-            raise LifecycleTransitionError(
-                422, "Closing note is required"
-            )
-
-        if actor_role != "quality_manager":
-            raise LifecycleTransitionError(
-                403, "Only a quality manager can close an NCR"
-            )
+        validate_ncr_closure(
+            containment_done=containment_done,
+            rca_approved=rca_approved,
+            all_capas_effective=all_capas_effective,
+            closing_note=closing_note,
+            actor_role=actor_role,
+        )
 
     return True
-
 
 
 def transition_ncr(
@@ -84,7 +58,6 @@ def transition_ncr(
     )
 
     old_status = ncr.status
-
     ncr.status = to_status
 
     if audit_logs is not None:
@@ -98,4 +71,3 @@ def transition_ncr(
         )
 
     return ncr
-

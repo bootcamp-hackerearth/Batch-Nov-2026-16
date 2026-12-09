@@ -1,7 +1,7 @@
 
 from datetime import date
 
-from ncr.intake import create_ncr
+from ncr.intake.ncr import create_ncr
 from ncr.rca import create_rca
 from ncr.capa import (
     create_capa,
