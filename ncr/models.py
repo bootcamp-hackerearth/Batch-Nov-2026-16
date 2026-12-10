@@ -1,7 +1,7 @@
 from uuid import uuid4
 from sqlalchemy import (
-    JSON, Boolean, CheckConstraint, Computed, Date, Enum, ForeignKey, Integer,
-    Numeric, Text, Uuid,
+    JSON, BigInteger, Boolean, CheckConstraint, Computed, Date, Enum, ForeignKey,
+    Integer, Numeric, Text, Uuid, text,
 )
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 from sqlalchemy.dialects.mysql import DATETIME
@@ -60,3 +60,14 @@ class CAPA(Base):
     effectiveness_check_due = mapped_column(Date(), Computed("DATE(implemented_at) + INTERVAL 90 DAY"), nullable=True)
     effectiveness_result = mapped_column(Enum("effective", "not_effective"), nullable=True)
     evidence_ref = mapped_column(Text(), nullable=True)
+
+class TransitionLog(Base):
+    __tablename__ = "transition_log"
+
+    id = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    entity = mapped_column(Enum("ncr", "capa"), nullable=False)
+    entity_id = mapped_column(Uuid(), nullable=False)
+    from_status = mapped_column(Text(), nullable=False)
+    to_status = mapped_column(Text(), nullable=False)
+    actor = mapped_column(Text(), nullable=False)
+    at = mapped_column(DATETIME(fsp=6), nullable=False)
