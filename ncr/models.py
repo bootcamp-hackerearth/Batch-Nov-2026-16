@@ -1,5 +1,8 @@
 from uuid import uuid4
-from sqlalchemy import Uuid, Enum, Text, Numeric, Boolean, Integer, ForeignKey
+from sqlalchemy import (
+    JSON, Boolean, CheckConstraint, Computed, Date, Enum, ForeignKey, Integer,
+    Numeric, Text, Uuid,
+)
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 from sqlalchemy.dialects.mysql import DATETIME
 
@@ -31,3 +34,29 @@ class Containment(Base):
     owner = mapped_column(Text(), nullable=False)
     done_at = mapped_column(DATETIME(fsp=6), nullable=True)
     lot_hold = mapped_column(Boolean(create_constraint=True), nullable=False)
+
+class RCA(Base):
+    __tablename__ = "rca"
+
+    ncr_id = mapped_column(Uuid(), ForeignKey("ncr.ncr_id"), primary_key=True)
+    method = mapped_column(Enum("5why", "fishbone"), nullable=False)
+    problem_statement = mapped_column(Text(), nullable=False)
+    cause_chain = mapped_column(JSON(), nullable=False)
+    root_cause_category = mapped_column(Enum("man", "machine", "material", "method", "measurement", "environment"),nullable=False)
+    approved_by = mapped_column(Text(), nullable=True)
+    approved_at = mapped_column(DATETIME(fsp=6), nullable=True)
+
+class CAPA(Base):
+    __tablename__ = "capa"
+
+    capa_id = mapped_column(Uuid(), primary_key=True, default=uuid4)
+    ncr_id = mapped_column(Uuid(), ForeignKey("ncr.ncr_id"), nullable=False)
+    type = mapped_column(Enum("corrective", "preventive"), nullable=False)
+    action = mapped_column(Text(), nullable=False)
+    owner = mapped_column(Text(), nullable=False)
+    due_date = mapped_column(Date(), nullable=False)
+    status = mapped_column(Enum("open", "in_progress", "implemented", "verified", "closed"),nullable=False,server_default="open")
+    implemented_at = mapped_column(DATETIME(fsp=6), nullable=True)
+    effectiveness_check_due = mapped_column(Date(), Computed("DATE(implemented_at) + INTERVAL 90 DAY"), nullable=True)
+    effectiveness_result = mapped_column(Enum("effective", "not_effective"), nullable=True)
+    evidence_ref = mapped_column(Text(), nullable=True)
