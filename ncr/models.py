@@ -1,31 +1,67 @@
+from sqlalchemy import (
+    Column,
+    String,
+    Text,
+    Boolean,
+    DateTime,
+    Numeric,
+    CHAR,
+    ForeignKey,
+    CheckConstraint
+)
+from sqlalchemy.orm import declarative_base
 
-class NCR:
-    def __init__(
-        self, ncr_id, source, item_id, lot_id,
-        serial_no, quantity, severity, description,
-        status, repeat_flag, detected_at, detected_by
-    ):
-        self.ncr_id = ncr_id
-        self.source = source
-        self.item_id = item_id
-        self.lot_id = lot_id
-        self.serial_no = serial_no
-        self.quantity = quantity
-        self.severity = severity
-        self.description = description
-        self.status = status
-        self.repeat_flag = repeat_flag
-        self.detected_at = detected_at
-        self.detected_by = detected_by
+Base = declarative_base()
 
 
-class Containment:
-    def __init__(self, ncr_id, action, owner, done_at, lot_hold):
-        self.ncr_id = ncr_id
-        self.action = action
-        self.owner = owner
-        self.done_at = done_at
-        self.lot_hold = lot_hold
+# NCR Model
+class NCR(Base):
+    __tablename__ = "ncr"
+
+    __table_args__ = (
+        CheckConstraint(
+            "source IN ('incoming', 'in_process', 'final', 'customer', 'audit')",
+            name="check_ncr_source"
+        ),
+        CheckConstraint(
+            "severity IN ('minor', 'major', 'critical')",
+            name="check_ncr_severity"
+        ),
+        CheckConstraint(
+            "status IN ('open', 'contained', 'investigating', 'capa_open', 'verifying', 'closed')",
+            name="check_ncr_status"
+        ),
+    )
+
+    ncr_id = Column(CHAR(36), primary_key=True)
+    source = Column(Text, nullable=False)
+    item_id = Column(Text, nullable=False)
+    lot_id = Column(CHAR(36), nullable=True)
+    serial_no = Column(Text, nullable=True)
+    quantity = Column(Numeric(12, 3), nullable=False)
+    severity = Column(Text, nullable=False)
+    description = Column(Text, nullable=False)
+    status = Column(Text, nullable=False)
+    repeat_flag = Column(Boolean, nullable=False)
+    detected_at = Column(DateTime(timezone=True), nullable=False)
+    detected_by = Column(Text, nullable=False)
+
+
+# Containment Model
+class Containment(Base):
+    __tablename__ = "containment"
+
+    ncr_id = Column(
+        CHAR(36),
+        ForeignKey("ncr.ncr_id"),
+        primary_key=True
+    )
+
+    action = Column(Text, nullable=False)
+    owner = Column(Text, nullable=False)
+    done_at = Column(DateTime(timezone=True), nullable=True)
+    lot_hold = Column(Boolean, nullable=False)
+
 
 
 class RCA:
