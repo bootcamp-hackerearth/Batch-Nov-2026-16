@@ -128,3 +128,71 @@ def test_capa_blocked(capa_db, capa_data, status):
     assert response.status_code == 409
     assert cursor.execute.call_count == 2
     connection.commit.assert_not_called()
+
+@pytest.fixture
+def implementation_data():
+    return {"implemented_at": "2026-01-01T12:00:00+05:30", "evidence_ref": "EV-001"}
+
+@pytest.mark.parametrize("status, pending", [("open", True), ("in_progress", False)])
+def test_implement_capa(capa_db, implementation_data, status, pending):
+    connection, cursor = capa_db
+    capa_id = uuid4()
+    ncr_id = uuid4().hex
+    now = datetime(2026, 1, 2)
+    cursor.fetchone.side_effect = [
+        {"capa_id": capa_id.hex, "capa_status": status, "ncr_id": ncr_id,
+         "status": "capa_open", "recorded_at": now},
+        {"effectiveness_check_due": date(2026, 4, 1)},
+        {"capa_id": uuid4().hex} if pending else None,
+    ]
+    client = create_app("mysql://localhost/test").test_client()
+    response = client.post(f"/api/v1/capas/{capa_id}/implement", json=implementation_data)
+
+    assert response.status_code == 200
+    assert response.json == {"effectiveness_check_due": "2026-04-01"}
+    _, update, log, _, check_pending, *ncr_changes = cursor.execute.call_args_list
+    assert update.args[1] == (datetime(2026, 1, 1, 6, 30), "EV-001", capa_id.hex)
+    assert log.args[1] == (capa_id.hex, status, "implemented", "ncr-service", now)
+    assert check_pending.args[1] == (ncr_id,)
+    if pending:
+        assert ncr_changes == []
+    else:
+        ncr_log, ncr_update = ncr_changes
+        assert ncr_log.args[1] == (ncr_id, "capa_open", "verifying", "ncr-service", now)
+        assert ncr_update.args[1] == ("verifying", ncr_id)
+    connection.commit.assert_called_once()
+
+@pytest.mark.parametrize("capa, code", [
+    (None, 404),
+    ({"capa_status": "implemented"}, 409),
+    ({"capa_status": "verified"}, 409),
+    ({"capa_status": "closed"}, 409),
+    ({"capa_status": "in_progress", "status": "investigating"}, 409),
+])
+def test_implementation_blocked(capa_db, implementation_data, capa, code):
+    connection, cursor = capa_db
+    cursor.fetchone.return_value = capa
+    client = create_app("mysql://localhost/test").test_client()
+    response = client.post(f"/api/v1/capas/{uuid4()}/implement", json=implementation_data)
+
+    assert response.status_code == code
+    cursor.execute.assert_called_once()
+    connection.commit.assert_not_called()
+
+@pytest.mark.parametrize("field, value", [
+    ("implemented_at", None),
+    ("implemented_at", "2026-02-30T12:00:00"),
+    ("implemented_at", "not a timestamp"),
+    ("implemented_at", "9999-12-31T23:00:00"),
+    ("evidence_ref", " "),
+    ("evidence_ref", None),
+])
+def test_invalid_implementation(implementation_data, field, value):
+    implementation_data[field] = value
+    client = create_app().test_client()
+    with patch("mysql.connector.connect") as connect:
+        response = client.post(f"/api/v1/capas/{uuid4()}/implement", json=implementation_data)
+
+    assert response.status_code == 422
+    assert field in response.json["error"]
+    connect.assert_not_called()
