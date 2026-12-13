@@ -1,8 +1,8 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
-from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS, connect_db
-from ncr.exceptions import CAPAValidationError
-from ncr.lifecycle.transitions import change_status, get_ncr_for_update
+from ncr.config import CORRECTIVE_DUE_DAYS, EFFECTIVENESS_DAYS, PREVENTIVE_DUE_DAYS, connect_db
+from ncr.exceptions import CAPAConflictError, CAPANotFoundError, CAPAValidationError
+from ncr.lifecycle.transitions import change_status, get_ncr_for_update, log_capa_transition
 from ncr.rca.rca import get_rca_approval
 
 def validate_capa(data):
@@ -55,3 +55,68 @@ def add_capa(ncr_id, data, database_url):
         """, values)
         connection.commit()
     return capa_id
+
+def get_capa_for_update(cursor, capa_id):
+    # Lock both records so two CAPAs cannot independently advance the same NCR.
+    # Keep ncr.status as "status" for the existing change_status() function.
+    cursor.execute("""
+        SELECT capa.capa_id, capa.status AS capa_status, capa.effectiveness_check_due,
+               ncr.ncr_id, ncr.status, UTC_TIMESTAMP(6) AS recorded_at
+        FROM capa JOIN ncr ON ncr.ncr_id = capa.ncr_id
+        WHERE capa.capa_id = %s FOR UPDATE
+    """, (capa_id,))
+    capa = cursor.fetchone()
+    if capa is None:
+        raise CAPANotFoundError("CAPA not found.")
+    return capa
+
+def validate_evidence(data):
+    if not isinstance(data, dict):
+        raise CAPAValidationError("Expected a JSON object.")
+    evidence = data.get("evidence_ref")
+    if not isinstance(evidence, str) or not evidence.strip():
+        raise CAPAValidationError("evidence_ref must be a non-empty string.")
+    return evidence.strip()
+
+def parse_implemented_at(value):
+    try:
+        implemented_at = datetime.fromisoformat(value)
+        if implemented_at.tzinfo is not None:
+            implemented_at = implemented_at.astimezone(timezone.utc).replace(tzinfo=None)
+    except (TypeError, ValueError, OverflowError):
+        raise CAPAValidationError("implemented_at must be a valid ISO timestamp.")
+
+    # MySQL must be able to store both the timestamp and its generated check date.
+    latest_date = date.max - timedelta(days=EFFECTIVENESS_DAYS)
+    if implemented_at.year < 1000 or implemented_at.date() > latest_date:
+        raise CAPAValidationError("implemented_at is outside the supported range.")
+    return implemented_at
+
+def implement_capa(capa_id, data, database_url):
+    evidence = validate_evidence(data)
+    implemented_at = parse_implemented_at(data.get("implemented_at"))
+
+    with connect_db(database_url) as connection, connection.cursor(dictionary=True) as cursor:
+        capa = get_capa_for_update(cursor, capa_id)
+        if capa["capa_status"] not in ("open", "in_progress"):
+            raise CAPAConflictError("CAPA must be open or in_progress to mark it implemented.")
+        if capa["status"] != "capa_open":
+            raise CAPAConflictError("The NCR must be in capa_open to implement a CAPA.")
+
+        cursor.execute("""
+            UPDATE capa SET status = 'implemented', implemented_at = %s,
+                evidence_ref = %s, effectiveness_result = NULL
+            WHERE capa_id = %s
+        """, (implemented_at, evidence, capa_id))
+        log_capa_transition(cursor, capa, "implemented")
+
+        cursor.execute("SELECT effectiveness_check_due FROM capa WHERE capa_id = %s", (capa_id,))
+        check_due = cursor.fetchone()["effectiveness_check_due"]
+        cursor.execute("""
+            SELECT capa_id FROM capa
+            WHERE ncr_id = %s AND status IN ('open', 'in_progress') LIMIT 1
+        """, (capa["ncr_id"],))
+        if cursor.fetchone() is None:
+            change_status(cursor, capa, "verifying")
+        connection.commit()
+    return check_due

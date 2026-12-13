@@ -1,5 +1,6 @@
 from flask import Blueprint, current_app, request
-from ncr.capa.capa import add_capa, validate_capa
+from ncr.capa.capa import add_capa, implement_capa, validate_capa
+from ncr.capa.effectiveness import record_effectiveness
 from ncr.containment.containment import record_containment, validate_containment
 from ncr.exceptions import (
     CAPAValidationError, ContainmentValidationError, IntakeValidationError, RCAValidationError,
@@ -60,3 +61,15 @@ def post_capa(ncr_id):
 
     capa_id = add_capa(ncr_id.hex, data, current_app.config["DATABASE_URL"])
     return {"capa_id": str(capa_id)}, 201
+
+@ncr_bp.post("/capas/<uuid:capa_id>/implement")
+def post_implement_capa(capa_id):
+    data = request.get_json()
+    check_due = implement_capa(capa_id.hex, data, current_app.config["DATABASE_URL"])
+    return {"effectiveness_check_due": check_due.isoformat()}, 200
+
+@ncr_bp.post("/capas/<uuid:capa_id>/effectiveness")
+def post_effectiveness(capa_id):
+    data = request.get_json()
+    status = record_effectiveness(capa_id.hex, data, current_app.config["DATABASE_URL"])
+    return {"status": status}, 200
