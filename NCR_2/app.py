@@ -11,6 +11,7 @@ from api.rca_approval_routes import rca_approval_bp
 from api.capa_routes import capa_bp
 from api.capa_workflow_routes import capa_workflow_bp
 from api.closure_routes import closure_bp
+from api.repeat_routes import repeat_bp
 
 from flask import Flask
 from config import Config
@@ -36,6 +37,7 @@ def create_app():
     app.register_blueprint(capa_bp, url_prefix="/api/v1")
     app.register_blueprint(capa_workflow_bp, url_prefix="/api/v1")
     app.register_blueprint(closure_bp, url_prefix="/api/v1")
+    app.register_blueprint(repeat_bp, url_prefix="/api/v1")
 
     return app
 
