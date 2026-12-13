@@ -7,6 +7,8 @@ from audit.log import TransitionLog
 from api.ncr_routes import ncr_bp
 from api.containment_routes import containment_bp
 from api.rca_routes import rca_bp
+from api.rca_approval_routes import rca_approval_bp
+from api.capa_routes import capa_bp
 
 from flask import Flask
 from config import Config
@@ -28,6 +30,8 @@ def create_app():
     app.register_blueprint(ncr_bp, url_prefix="/api/v1")
     app.register_blueprint(containment_bp, url_prefix="/api/v1")
     app.register_blueprint(rca_bp, url_prefix="/api/v1")
+    app.register_blueprint(rca_approval_bp, url_prefix="/api/v1")
+    app.register_blueprint(capa_bp, url_prefix="/api/v1")
     
 
     return app
