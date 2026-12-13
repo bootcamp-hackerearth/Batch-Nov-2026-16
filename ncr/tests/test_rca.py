@@ -74,3 +74,65 @@ def test_rca_blocked(rca_data, status):
     assert response.status_code == 409
     cursor.execute.assert_called_once()
     connection.commit.assert_not_called()
+
+@pytest.fixture
+def approval_db():
+    with patch("mysql.connector.connect") as connect:
+        connection = connect.return_value.__enter__.return_value
+        cursor = connection.cursor.return_value.__enter__.return_value
+        yield connection, cursor
+
+def test_approve_rca(approval_db):
+    ncr_id = uuid4()
+    connection, cursor = approval_db
+    cursor.fetchone.side_effect = [
+        {"status": "investigating", "detected_by": "QE001"},
+        {"approved_at": None},
+    ]
+    client = create_app("mysql://localhost/test").test_client()
+    response = client.post(f"/api/v1/ncrs/{ncr_id}/rca/approve", json={"approver_id": "QE002"})
+
+    assert response.status_code == 200
+    assert response.json == {"status": "investigating"}
+    _, _, update = cursor.execute.call_args_list
+    assert "UPDATE rca" in update.args[0]
+    assert "approved_at = UTC_TIMESTAMP(6)" in update.args[0]
+    assert update.args[1] == ("QE002", ncr_id.hex)
+    connection.commit.assert_called_once()
+
+@pytest.mark.parametrize("approver, rca, code", [
+    ("QE001", {"approved_at": None}, 403),
+    ("QM001", {"approved_at": None}, 403),
+    ("unknown", {"approved_at": None}, 403),
+    ("QE002", None, 409),
+    ("QE002", {"approved_at": datetime(2026, 1, 1)}, 409),
+])
+def test_approval_blocked(approval_db, approver, rca, code):
+    connection, cursor = approval_db
+    cursor.fetchone.side_effect = [{"status": "investigating", "detected_by": "QE001"}, rca]
+    client = create_app("mysql://localhost/test").test_client()
+    response = client.post(f"/api/v1/ncrs/{uuid4()}/rca/approve", json={"approver_id": approver})
+
+    assert response.status_code == code
+    assert "error" in response.json
+    assert cursor.execute.call_count == 2
+    connection.commit.assert_not_called()
+
+def test_approval_missing_ncr(approval_db):
+    connection, cursor = approval_db
+    cursor.fetchone.return_value = None
+    client = create_app("mysql://localhost/test").test_client()
+    response = client.post(f"/api/v1/ncrs/{uuid4()}/rca/approve", json={"approver_id": "QE002"})
+
+    assert response.status_code == 404
+    cursor.execute.assert_called_once()
+    connection.commit.assert_not_called()
+
+@pytest.mark.parametrize("data", [{}, {"approver_id": " "}, {"approver_id": 123}])
+def test_invalid_approver(data):
+    client = create_app().test_client()
+    with patch("mysql.connector.connect") as connect:
+        response = client.post(f"/api/v1/ncrs/{uuid4()}/rca/approve", json=data)
+
+    assert response.status_code == 422
+    connect.assert_not_called()
