@@ -7,8 +7,7 @@ load_dotenv()
 
 # Database configuration
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://localhost/ncr"
+    "DATABASE_URL"
 )
 
 # Containment time limits
