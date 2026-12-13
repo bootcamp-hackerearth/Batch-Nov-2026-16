@@ -1,5 +1,8 @@
 from flask import Blueprint, current_app, request
+from ncr.containment.containment import record_containment, validate_containment
+from ncr.exceptions import ContainmentValidationError, IntakeValidationError, RCAValidationError
 from ncr.intake.ncr import create_ncr, validate_ncr
+from ncr.rca.rca import save_rca, validate_rca
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
 
@@ -8,7 +11,29 @@ def post_ncr():
     data = request.get_json()
     error = validate_ncr(data)
     if error:
-        return {"error": error}, 422
+        raise IntakeValidationError(error)
 
     ncr_id = create_ncr(data, current_app.config["DATABASE_URL"])
     return {"ncr_id": str(ncr_id), "status": "open"}, 201
+
+@ncr_bp.post("/ncrs/<uuid:ncr_id>/containment")
+def post_containment(ncr_id):
+    data = request.get_json()
+    error = validate_containment(data)
+    if error:
+        raise ContainmentValidationError(error)
+
+    late = record_containment(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    if late:
+        return {"status": "contained", "late": True}, 422
+    return {"status": "contained"}, 200
+
+@ncr_bp.post("/ncrs/<uuid:ncr_id>/rca")
+def post_rca(ncr_id):
+    data = request.get_json()
+    error = validate_rca(data)
+    if error:
+        raise RCAValidationError(error)
+
+    save_rca(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    return {"status": "investigating"}, 201
