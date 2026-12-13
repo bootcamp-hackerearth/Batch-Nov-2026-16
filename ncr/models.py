@@ -103,8 +103,8 @@ class RCA(Base):
     problem_statement = Column(Text, nullable=False)
     cause_chain = Column(JSON, nullable=False)
     root_cause_category = Column(Text, nullable=False)
-    approved_by = Column(Text, nullable=False)
-    approved_at = Column(DateTime(timezone=True), nullable=False)
+    approved_by = Column(Text, nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
 
 
 # ==========================================
@@ -143,7 +143,7 @@ class CAPA(Base):
     due_date = Column(Date, nullable=False)
     status = Column(Text, nullable=False)
     implemented_at = Column(DateTime(timezone=True), nullable=True)
-    effectiveness_check_due = Column(Date, nullable=False)
+    effectiveness_check_due = Column(Date, nullable=True)
     effectiveness_result = Column(Text, nullable=True)
     evidence_ref = Column(Text, nullable=True)
 
