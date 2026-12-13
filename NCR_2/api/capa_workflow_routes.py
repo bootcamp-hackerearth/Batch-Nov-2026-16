@@ -5,6 +5,8 @@ from flask import Blueprint, request, jsonify
 
 from extensions import db
 from capa.capa import CAPA
+from audit.log import TransitionLog
+from notifications.notification import Notification
 
 
 capa_workflow_bp = Blueprint("capa_workflow", __name__)
@@ -34,14 +36,28 @@ def implement_capa(capa_id):
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    capa.status = "implemented"
-    capa.implemented_at = now
-    capa.effectiveness_check_due = (
-        now.date() + timedelta(days=EFFECTIVENESS_DAYS)
-    )
+    old_status = capa.status
 
     try:
+        capa.status = "implemented"
+        capa.implemented_at = now
+        capa.effectiveness_check_due = (
+            now.date() + timedelta(days=EFFECTIVENESS_DAYS)
+        )
+
+        log = TransitionLog(
+            entity="capa",
+            entity_id=capa.capa_id,
+            from_status=old_status,
+            to_status=capa.status,
+            actor=request.get_json(silent=True, force=False) and
+                  request.get_json(silent=True).get("actor", capa.owner)
+                  or capa.owner
+        )
+
+        db.session.add(log)
         db.session.commit()
+
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Unable to update CAPA"}), 500
@@ -97,16 +113,28 @@ def record_effectiveness(capa_id):
             "error": "Effectiveness check date has not been reached"
         }), 409
 
-    capa.effectiveness_result = result
-    capa.evidence_ref = evidence_ref
-
-    if result == "effective":
-        capa.status = "verified"
-    else:
-        capa.status = "in_progress"
+    old_status = capa.status
 
     try:
+        capa.effectiveness_result = result
+        capa.evidence_ref = evidence_ref
+
+        if result == "effective":
+            capa.status = "verified"
+        else:
+            capa.status = "in_progress"
+
+        log = TransitionLog(
+            entity="capa",
+            entity_id=capa.capa_id,
+            from_status=old_status,
+            to_status=capa.status,
+            actor=data.get("actor", capa.owner)
+        )
+
+        db.session.add(log)
         db.session.commit()
+
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Unable to record effectiveness"}), 500
@@ -116,4 +144,105 @@ def record_effectiveness(capa_id):
         "capa_id": capa.capa_id,
         "effectiveness_result": capa.effectiveness_result,
         "status": capa.status
+    }), 200
+
+
+# -------------------------------------------------
+# 3. Get CAPA effectiveness reminders
+# -------------------------------------------------
+
+@capa_workflow_bp.route(
+    "/capas/effectiveness/reminders",
+    methods=["GET"]
+)
+def get_effectiveness_reminders():
+
+    today = datetime.now(timezone.utc).date()
+
+    pending_capas = CAPA.query.filter(
+        CAPA.status == "implemented",
+        CAPA.effectiveness_check_due <= today,
+        CAPA.effectiveness_result.is_(None)
+    ).all()
+
+    reminders = []
+
+    for capa in pending_capas:
+        reminders.append({
+            "capa_id": capa.capa_id,
+            "ncr_id": capa.ncr_id,
+            "owner": capa.owner,
+            "effectiveness_check_due": (
+                capa.effectiveness_check_due.isoformat()
+            ),
+            "message": "CAPA effectiveness check is due"
+        })
+
+    return jsonify({
+        "total_reminders": len(reminders),
+        "reminders": reminders
+    }), 200
+
+
+# -------------------------------------------------
+# 4. Escalate overdue CAPAs
+# -------------------------------------------------
+
+@capa_workflow_bp.route(
+    "/capas/overdue/escalations",
+    methods=["GET"]
+)
+def escalate_overdue_capas():
+
+    today = datetime.now(timezone.utc).date()
+
+    overdue_capas = CAPA.query.filter(
+        CAPA.due_date < today,
+        CAPA.status.in_(["open", "in_progress"])
+    ).all()
+
+    escalated = []
+
+    try:
+        for capa in overdue_capas:
+
+            message = (
+                f"CAPA {capa.capa_id} for NCR {capa.ncr_id} "
+                "is overdue. Immediate attention required."
+            )
+
+            existing = Notification.query.filter_by(
+                ncr_id=capa.ncr_id,
+                recipient="Quality_Manager",
+                message=message
+            ).first()
+
+            if not existing:
+                notification = Notification(
+                    ncr_id=capa.ncr_id,
+                    recipient="Quality_Manager",
+                    message=message
+                )
+                db.session.add(notification)
+
+            escalated.append({
+                "capa_id": capa.capa_id,
+                "ncr_id": capa.ncr_id,
+                "owner": capa.owner,
+                "due_date": capa.due_date.isoformat(),
+                "status": capa.status
+            })
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "error": "Unable to escalate overdue CAPAs"
+        }), 500
+
+    return jsonify({
+        "total_overdue_capas": len(escalated),
+        "escalated_to": "Quality_Manager",
+        "overdue_capas": escalated
     }), 200

@@ -6,6 +6,7 @@ from flask import Blueprint, request, jsonify
 from extensions import db
 from intake.ncr import NCR
 from rca.rca import RCA
+from audit.log import TransitionLog
 
 
 rca_approval_bp = Blueprint("rca_approval", __name__)
@@ -42,11 +43,21 @@ def approve_rca(ncr_id):
     if rca.approved_at is not None:
         return jsonify({"error": "RCA is already approved"}), 409
 
-    rca.approved_by = approver
-    rca.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
-
     try:
+        rca.approved_by = approver
+        rca.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+        log = TransitionLog(
+            entity="ncr",
+            entity_id=ncr.ncr_id,
+            from_status=ncr.status,
+            to_status=ncr.status,
+            actor=approver
+        )
+
+        db.session.add(log)
         db.session.commit()
+
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Unable to approve RCA"}), 500

@@ -4,6 +4,8 @@ from decimal import Decimal, InvalidOperation
 
 from extensions import db
 from intake.ncr import NCR
+from containment.hold import LotHold
+from notifications.notification import Notification
 
 
 ncr_bp = Blueprint("ncr", __name__)
@@ -76,7 +78,31 @@ def create_ncr():
 
     try:
         db.session.add(ncr)
+        db.session.flush()
+
+        if severity == "critical":
+            hold = LotHold(
+                ncr_id=ncr.ncr_id,
+                lot_id=ncr.lot_id,
+                item_id=ncr.item_id,
+                reason="Automatic hold due to critical NCR"
+            )
+
+            notification = Notification(
+                ncr_id=ncr.ncr_id,
+                recipient="Quality_Manager",
+                message=(
+                    f"Critical NCR created for item {ncr.item_id}. "
+                    f"Lot ID: {ncr.lot_id or 'Not specified'}. "
+                    "Immediate attention required."
+                )
+            )
+
+            db.session.add(hold)
+            db.session.add(notification)
+
         db.session.commit()
+
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Unable to create NCR"}), 500
@@ -87,5 +113,7 @@ def create_ncr():
         "source": ncr.source,
         "item_id": ncr.item_id,
         "severity": ncr.severity,
-        "status": ncr.status
+        "status": ncr.status,
+        "automatic_lot_hold": severity == "critical",
+        "notification_sent": severity == "critical"
     }), 201

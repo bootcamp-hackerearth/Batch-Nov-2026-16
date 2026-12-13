@@ -6,6 +6,7 @@ from flask import Blueprint, request, jsonify
 from extensions import db
 from intake.ncr import NCR
 from containment.containment import Containment
+from audit.log import TransitionLog
 
 
 containment_bp = Blueprint("containment", __name__)
@@ -49,11 +50,11 @@ def create_containment(ncr_id):
         detected_at = detected_at.replace(tzinfo=None)
 
     if ncr.severity == "critical":
-        deadline = ncr.detected_at + timedelta(
+        deadline = detected_at + timedelta(
             hours=CRITICAL_CONTAINMENT_HOURS
         )
     elif ncr.severity == "major":
-        deadline = ncr.detected_at + timedelta(
+        deadline = detected_at + timedelta(
             hours=MAJOR_CONTAINMENT_HOURS
         )
     else:
@@ -73,13 +74,26 @@ def create_containment(ncr_id):
         db.session.add(containment)
 
         if ncr.status == "open":
+            old_status = ncr.status
             ncr.status = "contained"
+
+            log = TransitionLog(
+                entity="ncr",
+                entity_id=ncr.ncr_id,
+                from_status=old_status,
+                to_status=ncr.status,
+                actor=data.get("actor", data["owner"])
+            )
+
+            db.session.add(log)
 
         db.session.commit()
 
     except Exception:
         db.session.rollback()
-        return jsonify({"error": "Unable to create containment"}), 500
+        return jsonify({
+            "error": "Unable to create containment"
+        }), 500
 
     return jsonify({
         "message": "Containment recorded successfully",
