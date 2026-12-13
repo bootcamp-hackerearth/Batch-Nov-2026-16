@@ -16,7 +16,7 @@ def validate_transition(current_status, new_status):
 def get_ncr_for_update(cursor, ncr_id):
     # Lock the NCR until the action, status and audit entry are committed together.
     cursor.execute("""
-        SELECT ncr_id, status, severity, detected_at, UTC_TIMESTAMP(6) AS recorded_at
+        SELECT ncr_id, status, severity, detected_at, detected_by, UTC_TIMESTAMP(6) AS recorded_at
         FROM ncr WHERE ncr_id = %s FOR UPDATE
     """, (ncr_id,))
     ncr = cursor.fetchone()
