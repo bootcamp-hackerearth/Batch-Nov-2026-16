@@ -41,3 +41,9 @@ def change_status(cursor, ncr, new_status, actor="ncr-service"):
         "UPDATE ncr SET status = %s WHERE ncr_id = %s",
         (new_status, ncr["ncr_id"]),
     )
+
+def log_capa_transition(cursor, capa, new_status, actor="ncr-service"):
+    cursor.execute("""
+        INSERT INTO transition_log (entity, entity_id, from_status, to_status, actor, at)
+        VALUES ('capa', %s, %s, %s, %s, %s)
+    """, (capa["capa_id"], capa["capa_status"], new_status, actor, capa["recorded_at"]))

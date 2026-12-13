@@ -25,3 +25,9 @@ class RCAConflictError(AppError):
 
 class CAPAValidationError(AppError):
     status_code = 422
+
+class CAPANotFoundError(AppError):
+    status_code = 404
+
+class CAPAConflictError(AppError):
+    status_code = 409
