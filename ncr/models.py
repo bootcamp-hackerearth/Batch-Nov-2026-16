@@ -6,6 +6,15 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 from sqlalchemy.dialects.mysql import DATETIME
 
+USERS = {
+    "INS001": "inspector",
+    "QE001": "quality_engineer",
+    "QE002": "quality_engineer",
+    "QM001": "quality_manager",
+    "DO001": "department_owner",
+    "AUD001": "auditor",
+}
+
 class Base(DeclarativeBase):
     pass
 

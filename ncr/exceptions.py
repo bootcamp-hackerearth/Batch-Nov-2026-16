@@ -16,3 +16,12 @@ class ContainmentValidationError(AppError):
 
 class RCAValidationError(AppError):
     status_code = 422
+
+class RCAApprovalError(AppError):
+    status_code = 403
+
+class RCAConflictError(AppError):
+    status_code = 409
+
+class CAPAValidationError(AppError):
+    status_code = 422
