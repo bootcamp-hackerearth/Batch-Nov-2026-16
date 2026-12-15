@@ -1,0 +1,9 @@
+from dotenv import load_dotenv
+from flask import Flask
+from app.routes.ncr_routes import ncr_bp
+
+def create_app():
+    load_dotenv()
+    app = Flask(__name__)
+    app.register_blueprint(ncr_bp)
+    return app
