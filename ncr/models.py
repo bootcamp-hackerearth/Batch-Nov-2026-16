@@ -54,6 +54,7 @@ class NCR(Base):
     repeat_flag = Column(Boolean, nullable=False)
     detected_at = Column(DateTime(timezone=True), nullable=False)
     detected_by = Column(Text, nullable=False)
+    closing_note = Column(Text, nullable=True)
 
 
 # ==========================================
@@ -174,3 +175,23 @@ class TransitionLog(Base):
     to_status = Column(Text, nullable=False)
     actor = Column(Text, nullable=False)
     at = Column(DateTime(timezone=True), nullable=False)
+
+# ==========================================
+# 6. User Model
+# ==========================================
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('inspector', 'quality_engineer', 'quality_manager', "
+            "'department_owner', 'auditor')",
+            name="check_user_role"
+        ),
+    )
+
+    user_id = Column(CHAR(36), primary_key=True)
+    name = Column(Text, nullable=False)
+    role = Column(Text, nullable=False)

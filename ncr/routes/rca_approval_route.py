@@ -1,10 +1,9 @@
-
 from flask import Blueprint, request, jsonify
 from sqlalchemy.exc import SQLAlchemyError
 from datetime import datetime, timezone
 
 from database import SessionLocal
-from models import NCR, RCA
+from models import NCR, RCA, User
 
 
 rca_approval_bp = Blueprint(
@@ -34,6 +33,8 @@ def approve_rca(ncr_id):
             "error": "approver_id is required"
         }), 400
 
+    approver_id = approver_id.strip()
+
     db = SessionLocal()
 
     try:
@@ -57,14 +58,30 @@ def approve_rca(ncr_id):
                 "error": "RCA not found"
             }), 409
 
+        # Find approver in users table
+        approver = db.query(User).filter(
+            User.user_id == approver_id
+        ).first()
+
+        if not approver:
+            return jsonify({
+                "error": "Approver not found"
+            }), 404
+
+        # Only quality engineers can approve RCA
+        if approver.role != "quality_engineer":
+            return jsonify({
+                "error": "Only a quality engineer can approve RCA"
+            }), 403
+
         # Creator cannot approve their own NCR
-        if approver_id.strip() == ncr.detected_by:
+        if approver_id == ncr.detected_by:
             return jsonify({
                 "error": "NCR creator cannot approve their own RCA"
             }), 403
 
         # Save approval details
-        rca.approved_by = approver_id.strip()
+        rca.approved_by = approver_id
         rca.approved_at = datetime.now(timezone.utc)
 
         db.commit()
