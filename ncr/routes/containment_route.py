@@ -1,7 +1,7 @@
 
 from flask import Blueprint, request, jsonify
 from sqlalchemy.exc import SQLAlchemyError
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from database import SessionLocal
 from models import NCR, Containment
@@ -82,10 +82,14 @@ def record_containment(ncr_id):
         late = False
 
         if deadline_hours is not None:
-            deadline = detected_at + __import__("datetime").timedelta(
-                hours=deadline_hours
-            )
+            deadline = detected_at + timedelta(hours=deadline_hours)
             late = now > deadline
+
+        # Automatically apply lot hold for critical NCRs
+        if ncr.severity == "critical":
+            lot_hold = True
+        else:
+            lot_hold = data["lot_hold"]
 
         # Create containment record
         containment = Containment(
@@ -93,7 +97,7 @@ def record_containment(ncr_id):
             action=data["action"],
             owner=data["owner"],
             done_at=now,
-            lot_hold=data["lot_hold"]
+            lot_hold=lot_hold
         )
 
         # Update NCR status
