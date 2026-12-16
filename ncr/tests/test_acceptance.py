@@ -1,0 +1,277 @@
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+import mysql.connector
+import pytest
+from ncr.app import create_app
+from ncr.config import DB_NAME, TEST_DB_NAME, connect_db
+from ncr.jobs import run_checks
+from ncr.setup_db import setup_database
+
+API = "/api/v1"
+ENGINEER = "QE001"
+OWNER = "DO001"
+MANAGER = "QM001"
+CLOSE = {"actor_id": "QM001", "closing_note": "Inspection confirms the fix."}
+RCA = {
+    "actor_id": ENGINEER,
+    "method": "5why", "problem_statement": "Two parts cracked at inspection today.",
+    "cause_chain": ["High pressure", "Stuck valve", "Debris"], "root_cause_category": "machine",
+}
+
+@pytest.fixture(scope="module")
+def db_name():
+    if not DB_NAME or not TEST_DB_NAME:
+        pytest.fail("Set DB_NAME and TEST_DB_NAME in ncr/.env before running the MySQL tests.")
+
+    if not TEST_DB_NAME.endswith("_test") or TEST_DB_NAME.casefold() == DB_NAME.casefold():
+        pytest.fail("TEST_DB_NAME must be a separate database ending in _test.")
+    setup_database(TEST_DB_NAME)
+    return TEST_DB_NAME
+
+@pytest.fixture
+def client(db_name):
+    app = create_app(db_name)
+    app.testing = True
+    return app.test_client()
+
+def query(client, sql, *params):
+    with connect_db(client.application.config["DB_NAME"]) as connection:
+        with connection.cursor(dictionary=True) as cursor:
+            cursor.execute(sql, params)
+            if sql.startswith("SELECT"):
+                return cursor.fetchall()
+            connection.commit()
+
+def now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+def create(client, severity="major", item=None):
+    response = client.post(API + "/ncrs", json={
+        "source": "final", "item_id": item or str(uuid4()), "lot_id": str(uuid4()),
+        "quantity": 2, "severity": severity, "description": "Crack", "detected_by": "INS001",
+    })
+    assert response.status_code == 201
+    return response.json["ncr_id"]
+
+def contain(client, ncr):
+    return client.post(f"{API}/ncrs/{ncr}/containment",
+                       json={"actor_id": ENGINEER, "action": "Isolate lot", "owner": "DO001", "lot_hold": False})
+
+def investigate(client, ncr):
+    assert contain(client, ncr).status_code == 200
+    response = client.post(f"{API}/ncrs/{ncr}/rca", json=RCA)
+    assert response.status_code == 201
+
+def approve(client, ncr):
+    return client.post(f"{API}/ncrs/{ncr}/rca/approve", json={"approver_id": "QE002"})
+
+def add_action(client, ncr):
+    return client.post(f"{API}/ncrs/{ncr}/capas", json={
+        "actor_id": ENGINEER, "type": "corrective", "action": "Clean valve", "owner": "DO001",
+        "due_date": (now().date() + timedelta(days=5)).isoformat(),
+    })
+
+def open_action(client):
+    ncr = create(client)
+    investigate(client, ncr)
+    assert approve(client, ncr).status_code == 200
+    response = add_action(client, ncr)
+    assert response.status_code == 201
+    return ncr, response.json["capa_id"]
+
+def implement(client, capa, when):
+    return client.post(f"{API}/capas/{capa}/implement", json={
+        "actor_id": OWNER, "implemented_at": when.isoformat(), "evidence_ref": "work-order-1",
+    })
+
+def due_action(client):
+    ncr, capa = open_action(client)
+    # Place approval and implementation in the past without changing the server clock.
+    query(client, "UPDATE rca SET approved_at = %s WHERE ncr_id = %s", now() - timedelta(days=91), UUID(ncr).hex)
+    response = implement(client, capa, now() - timedelta(days=90))
+    assert response.status_code == 200
+    assert response.json["effectiveness_check_due"] == now().date().isoformat()
+    return ncr, capa
+
+def verify(client, capa, result="effective", actor=OWNER):
+    return client.post(f"{API}/capas/{capa}/effectiveness",
+                       json={"actor_id": actor, "result": result, "evidence_ref": "inspection-2"})
+
+def inbox(client, actor, ncr):
+    response = client.get(API + "/notifications", query_string={"actor_id": actor})
+    assert response.status_code == 200
+    return [row for row in response.json if row["ncr_id"] == ncr]
+
+def test_t01_invalid_transition(client):
+    ncr = create(client)
+    response = client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE)
+    assert response.status_code == 409
+    assert query(client, "SELECT status FROM ncr WHERE ncr_id = %s", UUID(ncr).hex) == [{"status": "open"}]
+    assert query(client, "SELECT id FROM transition_log WHERE entity_id = %s", UUID(ncr).hex) == []
+
+def test_t02_capa_before_rca(client):
+    ncr = create(client)
+    response = add_action(client, ncr)
+    assert response.status_code == 422
+    assert response.json["code"] == "RCA_NOT_APPROVED"
+    assert query(client, "SELECT capa_id FROM capa WHERE ncr_id = %s", UUID(ncr).hex) == []
+
+def test_t03_close_blocked(client):
+    ncr, first = open_action(client)
+    second = add_action(client, ncr).json["capa_id"]
+    query(client, "UPDATE rca SET approved_at = %s WHERE ncr_id = %s", now() - timedelta(days=91), UUID(ncr).hex)
+    assert implement(client, first, now() - timedelta(days=90)).status_code == 200
+    assert implement(client, second, now()).status_code == 200
+    assert verify(client, first).status_code == 200
+    response = client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE)
+    assert response.status_code == 422
+    assert response.json["code"] == "CAPA_UNVERIFIED"
+    assert query(client, "SELECT status FROM ncr WHERE ncr_id = %s", UUID(ncr).hex)[0]["status"] == "verifying"
+
+def test_t04_critical_notification(client):
+    ncr = create(client, "critical")
+    alerts = inbox(client, MANAGER, ncr)
+    assert len(alerts) == 1 and alerts[0]["type"] == "critical"
+    row = query(client, """SELECT n.status, n.detected_at, c.lot_hold, c.done_at, c.due_at
+        FROM ncr n JOIN containment c ON n.ncr_id = c.ncr_id WHERE n.ncr_id = %s""", UUID(ncr).hex)[0]
+    sent = datetime.fromisoformat(alerts[0]["sent_at"]).replace(tzinfo=None)
+    assert timedelta() <= sent - row["detected_at"] <= timedelta(minutes=1)
+    assert row["status"] == "open" and row["lot_hold"] and not row["done_at"]
+    assert row["due_at"] - row["detected_at"] == timedelta(hours=24)
+    assert contain(client, ncr).status_code == 200
+    holds = query(client, "SELECT lot_hold, done_at FROM containment WHERE ncr_id = %s", UUID(ncr).hex)
+    assert len(holds) == 1 and holds[0]["lot_hold"] and holds[0]["done_at"]
+
+def test_t05_repeat_detection(client):
+    item = str(uuid4())
+    first = create(client, item=item)
+    investigate(client, first)
+    query(client, "UPDATE ncr SET detected_at = %s WHERE ncr_id = %s", now() - timedelta(days=120), UUID(first).hex)
+    second = create(client, item=item)
+    investigate(client, second)
+    groups = client.get(API + "/reports/repeats?days=180").json
+    assert {"item_id": item, "category": "machine", "ncr_ids": [first, second]} in groups
+    assert not any(row["item_id"] == item for row in client.get(API + "/reports/repeats?days=60").json)
+    rows = query(client, "SELECT repeat_flag FROM ncr WHERE item_id = %s", item)
+    assert len(rows) == 2 and all(row["repeat_flag"] for row in rows)
+
+def test_t06_effectiveness_reminder(client, db_name):
+    ncr, capa = due_action(client)
+    run_checks(db_name)
+    run_checks(db_name)
+    tasks = inbox(client, OWNER, ncr)
+    assert len(tasks) == 1 and tasks[0]["type"] == "effectiveness" and tasks[0]["capa_id"] == capa
+
+def test_t07_overdue_capa(client, db_name):
+    ncr, capa = open_action(client)
+    query(client, "UPDATE capa SET due_date = %s WHERE capa_id = %s", now().date() - timedelta(days=1), UUID(capa).hex)
+    run_checks(db_name)
+    run_checks(db_name)
+    tasks = inbox(client, MANAGER, ncr)
+    assert len(tasks) == 1 and tasks[0]["type"] == "overdue" and tasks[0]["capa_id"] == capa
+    assert capa in [row["capa_id"] for row in client.get(API + "/reports/overdue").json["overdue_capas"]]
+
+def test_t08_audit_trail(client):
+    ncr, capa = due_action(client)
+    assert verify(client, capa).status_code == 200
+    response = client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE)
+    assert response.status_code == 200 and response.json == {"status": "closed"}
+    rows = query(client, """SELECT entity, from_status, to_status, actor, at FROM transition_log
+        WHERE entity_id IN (%s, %s) ORDER BY id""", UUID(ncr).hex, UUID(capa).hex)
+    assert [(r["entity"], r["from_status"], r["to_status"], r["actor"]) for r in rows] == [
+        ("ncr", "open", "contained", "QE001"),
+        ("ncr", "contained", "investigating", "QE001"),
+        ("ncr", "investigating", "capa_open", "QE001"),
+        ("capa", "open", "implemented", "DO001"),
+        ("ncr", "capa_open", "verifying", "DO001"),
+        ("capa", "implemented", "verified", "DO001"),
+        ("ncr", "verifying", "closed", "QM001"),
+    ]
+    assert all(row["at"] for row in rows)
+    row = query(client, "SELECT closing_note, closed_by, closed_at FROM ncr WHERE ncr_id = %s", UUID(ncr).hex)[0]
+    assert row["closing_note"] == CLOSE["closing_note"] and row["closed_by"] == "QM001" and row["closed_at"]
+
+def test_rework_after_failed_verification(client):
+    ncr, capa = due_action(client)
+    assert verify(client, capa, actor="DO002").status_code == 403
+    assert verify(client, capa, "not_effective").json == {"status": "in_progress"}
+    row = query(client, "SELECT status, approved_at, approved_by FROM rca WHERE ncr_id = %s", UUID(ncr).hex)[0]
+    assert row == {"status": "needs_revision", "approved_at": None, "approved_by": None}
+    assert approve(client, ncr).status_code == 409
+    assert add_action(client, ncr).status_code == 422
+    assert implement(client, capa, now()).status_code == 409
+
+    revised = dict(RCA, root_cause_category="method")
+    response = client.post(f"{API}/ncrs/{ncr}/rca", json=revised)
+    assert response.status_code == 201
+    assert approve(client, ncr).json == {"status": "capa_open"}
+    assert implement(client, capa, now()).status_code == 200
+    row = query(client, """SELECT status, effectiveness_result, verified_by, verified_at
+        FROM capa WHERE capa_id = %s""", UUID(capa).hex)[0]
+    assert row == {"status": "implemented", "effectiveness_result": None, "verified_by": None, "verified_at": None}
+    assert verify(client, capa).status_code == 409
+
+def test_close_permissions_and_prerequisites(client):
+    ncr, capa = due_action(client)
+    assert verify(client, capa).status_code == 200
+    url = f"{API}/ncrs/{ncr}/close"
+    for actor in ("DO001", "UNKNOWN"):
+        assert client.post(url, json=dict(CLOSE, actor_id=actor)).status_code == 403
+    assert client.post(url, json=dict(CLOSE, closing_note=" ")).status_code == 422
+    query(client, "UPDATE rca SET approved_at = NULL WHERE ncr_id = %s", UUID(ncr).hex)
+    response = client.post(url, json=CLOSE)
+    assert response.status_code == 422 and response.json["code"] == "RCA_NOT_APPROVED"
+    query(client, "UPDATE containment SET done_at = NULL WHERE ncr_id = %s", UUID(ncr).hex)
+    assert client.post(url, json=CLOSE).json["code"] == "CONTAINMENT_REQUIRED"
+    assert query(client, "SELECT closed_at FROM ncr WHERE ncr_id = %s", UUID(ncr).hex) == [{"closed_at": None}]
+
+def test_implementation_time(client):
+    _, capa = open_action(client)
+    for delta in (-1, 1):
+        assert implement(client, capa, now() + timedelta(days=delta)).status_code == 422
+    assert implement(client, capa, now()).status_code == 200
+
+def test_late_containment_is_saved(client):
+    ncr = create(client)
+    query(client, "UPDATE ncr SET detected_at = %s WHERE ncr_id = %s", now() - timedelta(days=4), UUID(ncr).hex)
+    result = contain(client, ncr)
+    assert result.status_code == 422 and result.json == {"status": "contained", "late": True}
+    rows = client.get(API + "/reports/overdue").json["late_containment"]
+    assert any(row["ncr_id"] == ncr and row["completed"] for row in rows)
+
+def test_missing_actor_and_bad_requests(client):
+    ncr = create(client)
+    response = client.post(f"{API}/ncrs/{ncr}/containment", json={
+        "action": "Isolate lot", "owner": OWNER, "lot_hold": False,
+    })
+    assert response.status_code == 403 and response.json["code"] == "ACTOR_REQUIRED"
+    assert client.get(API + "/notifications").status_code == 403
+    assert client.get(API + "/reports/repeats?days=-1").status_code == 422
+    assert client.post(API + "/ncrs", data="{", content_type="application/json").json["code"] == "INVALID_JSON"
+    assert client.get(API + "/notifications", query_string={"actor_id": "missing"}).status_code == 403
+
+def test_mysql_audit_log_is_append_only(client):
+    ncr = create(client)
+    assert contain(client, ncr).status_code == 200
+    for command in ("UPDATE transition_log SET actor = 'changed'", "DELETE FROM transition_log"):
+        with pytest.raises(mysql.connector.Error) as error:
+            query(client, command + " WHERE entity_id = %s", UUID(ncr).hex)
+        assert error.value.sqlstate == "45000"
+
+def test_critical_intake_without_manager(client):
+    item = str(uuid4())
+    before = query(client, "SELECT COUNT(*) AS total FROM containment")
+    assert query(client, "SELECT user_id FROM users WHERE user_id = 'QM001' AND is_active = TRUE")
+    # Restore the test manager even if an assertion fails.
+    query(client, "UPDATE users SET is_active = FALSE WHERE user_id = %s", "QM001")
+    try:
+        assert client.get(API + "/notifications", query_string={"actor_id": MANAGER}).status_code == 403
+        response = client.post(API + "/ncrs", json={
+            "source": "incoming", "item_id": item, "quantity": 1, "severity": "critical",
+            "description": "Crack", "detected_by": "INS001",
+        })
+        assert response.status_code == 503
+        assert query(client, "SELECT ncr_id FROM ncr WHERE item_id = %s", item) == []
+        assert query(client, "SELECT COUNT(*) AS total FROM containment") == before
+    finally:
+        query(client, "UPDATE users SET is_active = TRUE WHERE user_id = %s", "QM001")
