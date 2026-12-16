@@ -1,4 +1,6 @@
-from ncr.exceptions import AppError, InvalidTransitionError, NCRNotFoundError
+from ncr.config import connect_db
+from ncr.lifecycle.closure import verify_closure
+from ncr.exceptions import InvalidTransitionError, NCRNotFoundError
 
 ALLOWED = {
     "open": ["contained"],
@@ -16,22 +18,23 @@ def validate_transition(current_status, new_status):
 def get_ncr_for_update(cursor, ncr_id):
     # Lock the NCR until the action, status and audit entry are committed together.
     cursor.execute("""
-        SELECT ncr_id, status, severity, detected_at, detected_by, UTC_TIMESTAMP(6) AS recorded_at
+        SELECT ncr_id, item_id, status, severity, detected_at, detected_by, UTC_TIMESTAMP(6) AS recorded_at
         FROM ncr WHERE ncr_id = %s FOR UPDATE
     """, (ncr_id,))
     ncr = cursor.fetchone()
+
     if ncr is None:
         raise NCRNotFoundError("NCR not found.")
     return ncr
 
-def change_status(cursor, ncr, new_status, actor="ncr-service"):
+def change_status(cursor, ncr, new_status, actor, closing_note=None):
     validate_transition(ncr["status"], new_status)
 
-    # The closure workflow must verify R-06 before an NCR can be closed.
     if new_status == "closed":
-        error = AppError("NCR closure requirements have not been verified.")
-        error.status_code = 422
-        raise error
+        actor = verify_closure(cursor, ncr, actor, closing_note)
+        cursor.execute("""
+            UPDATE ncr SET closing_note = %s, closed_by = %s, closed_at = %s WHERE ncr_id = %s
+        """, (closing_note.strip(), actor, ncr["recorded_at"], ncr["ncr_id"]))
 
     cursor.execute("""
         INSERT INTO transition_log (entity, entity_id, from_status, to_status, actor, at)
@@ -42,8 +45,15 @@ def change_status(cursor, ncr, new_status, actor="ncr-service"):
         (new_status, ncr["ncr_id"]),
     )
 
-def log_capa_transition(cursor, capa, new_status, actor="ncr-service"):
+def log_capa_transition(cursor, capa, new_status, actor):
     cursor.execute("""
         INSERT INTO transition_log (entity, entity_id, from_status, to_status, actor, at)
         VALUES ('capa', %s, %s, %s, %s, %s)
     """, (capa["capa_id"], capa["capa_status"], new_status, actor, capa["recorded_at"]))
+
+def close_ncr(ncr_id, actor, note, db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        ncr = get_ncr_for_update(cursor, ncr_id)
+        # Check the transition first so an open NCR always returns 409 without a log entry.
+        change_status(cursor, ncr, "closed", actor, note)
+        connection.commit()
