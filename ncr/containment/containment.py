@@ -1,34 +1,48 @@
-from datetime import timedelta
-from ncr.config import CRITICAL_CONTAINMENT_HOURS, MAJOR_CONTAINMENT_HOURS, connect_db
+from ncr.config import connect_db
+from ncr.containment.hold import containment_due
+from ncr.users import require_user
 from ncr.lifecycle.transitions import change_status, get_ncr_for_update
 
 def validate_containment(data):
     if not isinstance(data, dict):
         return "Expected a JSON object."
+    
     for field in ("action", "owner"):
         value = data.get(field)
+
         if not isinstance(value, str) or not value.strip():
             return f"{field} must be a non-empty string."
+        
     if not isinstance(data.get("lot_hold"), bool):
         return "lot_hold must be a boolean."
+    
     return None
 
-def record_containment(ncr_id, data, database_url):
-    with connect_db(database_url) as connection, connection.cursor(dictionary=True) as cursor:
+def record_containment(ncr_id, data, db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         ncr = get_ncr_for_update(cursor, ncr_id)
-        change_status(cursor, ncr, "contained")
+        owner = require_user(cursor, data["owner"])
+        actor = require_user(cursor, data.get("actor_id"))
+        change_status(cursor, ncr, "contained", actor)
 
-        critical = ncr["severity"] == "critical"
-        hours = CRITICAL_CONTAINMENT_HOURS if critical else MAJOR_CONTAINMENT_HOURS
-        deadline = ncr["detected_at"] + timedelta(hours=hours)
         done_at = ncr["recorded_at"]
-        lot_hold = critical or data["lot_hold"]
+        deadline = containment_due(ncr["severity"], ncr["detected_at"])
+        action = data["action"].strip()
+        critical = ncr["severity"] == "critical"
+        if critical:
+            # Finish the original automatic hold without creating a second containment.
+            cursor.execute("""
+                UPDATE containment SET action = %s, owner = %s, done_at = %s, lot_hold = TRUE
+                WHERE ncr_id = %s AND done_at IS NULL
+            """, (action, owner, done_at, ncr_id))
 
-        cursor.execute("""
-            INSERT INTO containment (ncr_id, action, owner, done_at, lot_hold)
-            VALUES (%s, %s, %s, %s, %s)
-        """, (ncr_id, data["action"].strip(), data["owner"].strip(), done_at, lot_hold))
+        if not critical or cursor.rowcount == 0:
+            cursor.execute("""
+                INSERT INTO containment (ncr_id, action, owner, due_at, done_at, lot_hold)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (ncr_id, action, owner, deadline, done_at, critical or data["lot_hold"]))
+
         connection.commit()
 
-    # Late containment is still completed and can be reported using done_at.
+    # A late action still counts as completed, even though the API flags it with 422.
     return done_at > deadline
