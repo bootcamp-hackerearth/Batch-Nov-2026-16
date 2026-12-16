@@ -6,7 +6,7 @@ from ncr.app import create_app
 
 @pytest.fixture
 def containment_data():
-    return {"action": "Isolate batch", "owner": "qa-1", "lot_hold": False}
+    return {"actor_id": "QE001", "action": "Isolate batch", "owner": "DO001", "lot_hold": False}
 
 @pytest.mark.parametrize("severity, hours, late", [
     ("critical", 24, False),
@@ -23,14 +23,15 @@ def test_containment_deadline(containment_data, severity, hours, late):
     if late:
         done_at += timedelta(microseconds=1)
 
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     with patch("mysql.connector.connect") as connect:
         connection = connect.return_value.__enter__.return_value
         cursor = connection.cursor.return_value.__enter__.return_value
-        cursor.fetchone.return_value = {
+        cursor.fetchone.side_effect = [{
             "ncr_id": ncr_id.hex, "status": "open", "severity": severity,
             "detected_at": detected_at, "recorded_at": done_at,
-        }
+        }, {"user_id": "DO001"}, {"user_id": "QE001"}]
+        cursor.rowcount = 1
         response = client.post(f"/api/v1/ncrs/{ncr_id}/containment", json=containment_data)
 
     if late:
@@ -40,10 +41,18 @@ def test_containment_deadline(containment_data, severity, hours, late):
         assert response.status_code == 200
         assert response.json == {"status": "contained"}
 
-    _, log, update, insert = cursor.execute.call_args_list
-    assert insert.args[1] == (ncr_id.hex, "Isolate batch", "qa-1", done_at, severity == "critical")
+    _, owner, actor, log, update, save = cursor.execute.call_args_list
+    assert owner.args[1] == ("DO001",)
+    assert actor.args[1] == ("QE001",)
+    if severity == "critical":
+        assert "UPDATE containment" in save.args[0]
+        assert "lot_hold = TRUE" in save.args[0]
+        assert save.args[1] == ("Isolate batch", "DO001", done_at, ncr_id.hex)
+    else:
+        deadline = detected_at + timedelta(hours=hours)
+        assert save.args[1] == (ncr_id.hex, "Isolate batch", "DO001", deadline, done_at, False)
     assert update.args[1] == ("contained", ncr_id.hex)
-    assert log.args[1] == (ncr_id.hex, "open", "contained", "ncr-service", done_at)
+    assert log.args[1] == (ncr_id.hex, "open", "contained", "QE001", done_at)
     connection.commit.assert_called_once()
 
 @pytest.mark.parametrize("field, value", [("action", " "), ("owner", None), ("lot_hold", 1)])
@@ -59,13 +68,13 @@ def test_invalid_containment(containment_data, field, value):
 
 @pytest.mark.parametrize("ncr, code", [(None, 404), ({"status": "contained"}, 409)])
 def test_containment_blocked(containment_data, ncr, code):
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     with patch("mysql.connector.connect") as connect:
         connection = connect.return_value.__enter__.return_value
         cursor = connection.cursor.return_value.__enter__.return_value
-        cursor.fetchone.return_value = ncr
+        cursor.fetchone.side_effect = [ncr, {"user_id": "DO001"}, {"user_id": "QE001"}]
         response = client.post(f"/api/v1/ncrs/{uuid4()}/containment", json=containment_data)
 
     assert response.status_code == code
-    cursor.execute.assert_called_once()
+    assert cursor.execute.call_count == (1 if ncr is None else 3)
     connection.commit.assert_not_called()

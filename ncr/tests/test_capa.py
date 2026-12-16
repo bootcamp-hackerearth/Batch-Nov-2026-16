@@ -7,6 +7,7 @@ from ncr.app import create_app
 @pytest.fixture
 def capa_data():
     return {
+        "actor_id": "QE001",
         "type": "corrective",
         "action": "Replace the valve",
         "owner": "DO001",
@@ -31,18 +32,19 @@ def test_add_capa(capa_db, capa_data, capa_type, due_date):
     connection, cursor = capa_db
     cursor.fetchone.side_effect = [
         {"ncr_id": ncr_id.hex, "status": "investigating", "recorded_at": recorded_at},
-        {"approved_at": datetime(2026, 1, 1, 12)},
+        {"status": "approved", "approved_at": datetime(2026, 1, 1, 12)},
+        {"user_id": "DO001"}, {"user_id": "QE001"},
     ]
     capa_data["type"] = capa_type
     capa_data["due_date"] = due_date
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{ncr_id}/capas", json=capa_data)
 
     assert response.status_code == 201
     capa_id = UUID(response.json["capa_id"])
     assert response.json == {"capa_id": str(capa_id)}
-    _, _, log, update, insert = cursor.execute.call_args_list
-    assert log.args[1] == (ncr_id.hex, "investigating", "capa_open", "ncr-service", recorded_at)
+    _, _, _, _, log, update, insert = cursor.execute.call_args_list
+    assert log.args[1] == (ncr_id.hex, "investigating", "capa_open", "QE001", recorded_at)
     assert update.args[1] == ("capa_open", ncr_id.hex)
     assert insert.args[1] == (
         capa_id.hex, ncr_id.hex, capa_type, "Replace the valve", "DO001", date.fromisoformat(due_date),
@@ -51,19 +53,22 @@ def test_add_capa(capa_db, capa_data, capa_type, due_date):
 
 def test_add_another_capa(capa_db, capa_data):
     connection, cursor = capa_db
-    cursor.fetchone.side_effect = [{"status": "capa_open"}, {"approved_at": datetime(2026, 1, 1)}]
-    client = create_app("mysql://localhost/test").test_client()
+    cursor.fetchone.side_effect = [
+        {"status": "capa_open"}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
+        {"user_id": "DO001"}, {"user_id": "QE001"},
+    ]
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{uuid4()}/capas", json=capa_data)
 
     assert response.status_code == 201
-    _, _, insert = cursor.execute.call_args_list
+    _, _, _, _, insert = cursor.execute.call_args_list
     assert "INSERT INTO capa" in insert.args[0]
     connection.commit.assert_called_once()
 
 def test_capa_missing_ncr(capa_db, capa_data):
     connection, cursor = capa_db
     cursor.fetchone.return_value = None
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{uuid4()}/capas", json=capa_data)
 
     assert response.status_code == 404
@@ -74,7 +79,7 @@ def test_capa_missing_ncr(capa_db, capa_data):
 def test_capa_before_approval(capa_db, capa_data, rca):
     connection, cursor = capa_db
     cursor.fetchone.side_effect = [{"status": "contained" if rca is None else "investigating"}, rca]
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{uuid4()}/capas", json=capa_data)
 
     assert response.status_code == 422
@@ -89,10 +94,10 @@ def test_capa_before_approval(capa_db, capa_data, rca):
 ])
 def test_due_date_outside_period(capa_db, capa_data, capa_type, due_date):
     connection, cursor = capa_db
-    cursor.fetchone.side_effect = [{"status": "investigating"}, {"approved_at": datetime(2026, 1, 1)}]
+    cursor.fetchone.side_effect = [{"status": "investigating"}, {"status": "approved", "approved_at": datetime(2026, 1, 1)}]
     capa_data["type"] = capa_type
     capa_data["due_date"] = due_date
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{uuid4()}/capas", json=capa_data)
 
     assert response.status_code == 422
@@ -121,17 +126,20 @@ def test_invalid_capa(capa_data, field, value):
 @pytest.mark.parametrize("status", ["verifying", "closed"])
 def test_capa_blocked(capa_db, capa_data, status):
     connection, cursor = capa_db
-    cursor.fetchone.side_effect = [{"status": status}, {"approved_at": datetime(2026, 1, 1)}]
-    client = create_app("mysql://localhost/test").test_client()
+    cursor.fetchone.side_effect = [
+        {"status": status}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
+        {"user_id": "DO001"}, {"user_id": "QE001"},
+    ]
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/ncrs/{uuid4()}/capas", json=capa_data)
 
     assert response.status_code == 409
-    assert cursor.execute.call_count == 2
+    assert cursor.execute.call_count == 4
     connection.commit.assert_not_called()
 
 @pytest.fixture
 def implementation_data():
-    return {"implemented_at": "2026-01-01T12:00:00+05:30", "evidence_ref": "EV-001"}
+    return {"actor_id": "DO001", "implemented_at": "2026-01-01T12:00:00+05:30", "evidence_ref": "EV-001"}
 
 @pytest.mark.parametrize("status, pending", [("open", True), ("in_progress", False)])
 def test_implement_capa(capa_db, implementation_data, status, pending):
@@ -142,23 +150,25 @@ def test_implement_capa(capa_db, implementation_data, status, pending):
     cursor.fetchone.side_effect = [
         {"capa_id": capa_id.hex, "capa_status": status, "ncr_id": ncr_id,
          "status": "capa_open", "recorded_at": now},
+        {"status": "approved", "approved_at": datetime(2026, 1, 1)},
+        {"user_id": "DO001"},
         {"effectiveness_check_due": date(2026, 4, 1)},
         {"capa_id": uuid4().hex} if pending else None,
     ]
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/capas/{capa_id}/implement", json=implementation_data)
 
     assert response.status_code == 200
     assert response.json == {"effectiveness_check_due": "2026-04-01"}
-    _, update, log, _, check_pending, *ncr_changes = cursor.execute.call_args_list
+    _, _, _, update, log, _, check_pending, *ncr_changes = cursor.execute.call_args_list
     assert update.args[1] == (datetime(2026, 1, 1, 6, 30), "EV-001", capa_id.hex)
-    assert log.args[1] == (capa_id.hex, status, "implemented", "ncr-service", now)
+    assert log.args[1] == (capa_id.hex, status, "implemented", "DO001", now)
     assert check_pending.args[1] == (ncr_id,)
     if pending:
         assert ncr_changes == []
     else:
         ncr_log, ncr_update = ncr_changes
-        assert ncr_log.args[1] == (ncr_id, "capa_open", "verifying", "ncr-service", now)
+        assert ncr_log.args[1] == (ncr_id, "capa_open", "verifying", "DO001", now)
         assert ncr_update.args[1] == ("verifying", ncr_id)
     connection.commit.assert_called_once()
 
@@ -172,7 +182,7 @@ def test_implement_capa(capa_db, implementation_data, status, pending):
 def test_implementation_blocked(capa_db, implementation_data, capa, code):
     connection, cursor = capa_db
     cursor.fetchone.return_value = capa
-    client = create_app("mysql://localhost/test").test_client()
+    client = create_app("ncr_db_test").test_client()
     response = client.post(f"/api/v1/capas/{uuid4()}/implement", json=implementation_data)
 
     assert response.status_code == code

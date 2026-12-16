@@ -34,7 +34,7 @@ def test_open_to_closed():
     assert ncr["status"] == "open"
     cursor.execute.assert_not_called()
 
-def test_closure_requires_verification():
+def test_closure_requires_note():
     cursor = Mock()
     ncr = {"status": "verifying"}
 

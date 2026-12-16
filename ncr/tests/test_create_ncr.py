@@ -55,7 +55,7 @@ def test_invalid_field(ncr_data, field, value):
 def saved_ncrs(monkeypatch):
     records = []
 
-    def fake_create_ncr(data, database_url):
+    def fake_create_ncr(data, db_name):
         records.append(data)
         return "62f294de-4824-4639-8b45-c69322cbc345"
 
@@ -67,7 +67,7 @@ def test_create_ncr_failure(ncr_data, saved_ncrs):
     response = client.post("/api/v1/ncrs", json=ncr_data)
 
     assert response.status_code == 422
-    assert response.json == {"error": "Final source requires a lot_id or serial_no."}
+    assert response.json == {"code": "INVALID_NCR", "error": "Final source requires a lot_id or serial_no."}
     assert saved_ncrs == []
 
 def test_create_ncr_success(ncr_data, saved_ncrs):
