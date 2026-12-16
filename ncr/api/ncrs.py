@@ -1,11 +1,17 @@
 from flask import Blueprint, current_app, request
+from ncr.config import REPEAT_WINDOW_DAYS
 from ncr.capa.capa import add_capa, implement_capa, validate_capa
 from ncr.capa.effectiveness import record_effectiveness
 from ncr.containment.containment import record_containment, validate_containment
 from ncr.exceptions import (
-    CAPAValidationError, ContainmentValidationError, IntakeValidationError, RCAValidationError,
+    CAPAValidationError, ClosureError, ContainmentValidationError, IntakeValidationError,
+    RCAValidationError, ReportError,
 )
 from ncr.intake.ncr import create_ncr, validate_ncr
+from ncr.lifecycle.transitions import close_ncr
+from ncr.notifications import get_notifications
+from ncr.repeats.detect import repeat_report
+from ncr.reports import overdue_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
@@ -17,7 +23,7 @@ def post_ncr():
     if error:
         raise IntakeValidationError(error)
 
-    ncr_id = create_ncr(data, current_app.config["DATABASE_URL"])
+    ncr_id = create_ncr(data, current_app.config["DB_NAME"])
     return {"ncr_id": str(ncr_id), "status": "open"}, 201
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/containment")
@@ -27,7 +33,7 @@ def post_containment(ncr_id):
     if error:
         raise ContainmentValidationError(error)
 
-    late = record_containment(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    late = record_containment(ncr_id.hex, data, current_app.config["DB_NAME"])
     if late:
         return {"status": "contained", "late": True}, 422
     return {"status": "contained"}, 200
@@ -39,7 +45,7 @@ def post_rca(ncr_id):
     if error:
         raise RCAValidationError(error)
 
-    save_rca(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    save_rca(ncr_id.hex, data, current_app.config["DB_NAME"])
     return {"status": "investigating"}, 201
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/rca/approve")
@@ -49,7 +55,7 @@ def post_approve_rca(ncr_id):
     if error:
         raise RCAValidationError(error)
 
-    status = approve_rca(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    status = approve_rca(ncr_id.hex, data, current_app.config["DB_NAME"])
     return {"status": status}, 200
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/capas")
@@ -59,17 +65,40 @@ def post_capa(ncr_id):
     if error:
         raise CAPAValidationError(error)
 
-    capa_id = add_capa(ncr_id.hex, data, current_app.config["DATABASE_URL"])
+    capa_id = add_capa(ncr_id.hex, data, current_app.config["DB_NAME"])
     return {"capa_id": str(capa_id)}, 201
 
 @ncr_bp.post("/capas/<uuid:capa_id>/implement")
 def post_implement_capa(capa_id):
     data = request.get_json()
-    check_due = implement_capa(capa_id.hex, data, current_app.config["DATABASE_URL"])
+    check_due = implement_capa(capa_id.hex, data, current_app.config["DB_NAME"])
     return {"effectiveness_check_due": check_due.isoformat()}, 200
 
 @ncr_bp.post("/capas/<uuid:capa_id>/effectiveness")
 def post_effectiveness(capa_id):
     data = request.get_json()
-    status = record_effectiveness(capa_id.hex, data, current_app.config["DATABASE_URL"])
+    status = record_effectiveness(capa_id.hex, data, current_app.config["DB_NAME"])
     return {"status": status}, 200
+
+@ncr_bp.post("/ncrs/<uuid:ncr_id>/close")
+def post_close(ncr_id):
+    data = request.get_json()
+    if not isinstance(data, dict):
+        raise ClosureError("Expected a JSON object.")
+    close_ncr(ncr_id.hex, data.get("actor_id"), data.get("closing_note"), current_app.config["DB_NAME"])
+    return {"status": "closed"}, 200
+
+@ncr_bp.get("/reports/repeats")
+def get_repeats():
+    days = request.args.get("days", str(REPEAT_WINDOW_DAYS))
+    if not days.isascii() or not days.isdecimal() or len(days) > 7 or int(days) < 1:
+        raise ReportError("days must be a positive number of days.")
+    return repeat_report(current_app.config["DB_NAME"], int(days)), 200
+
+@ncr_bp.get("/reports/overdue")
+def get_overdue():
+    return overdue_report(current_app.config["DB_NAME"]), 200
+
+@ncr_bp.get("/notifications")
+def inbox():
+    return get_notifications(current_app.config["DB_NAME"], request.args.get("actor_id")), 200
