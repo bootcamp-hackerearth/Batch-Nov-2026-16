@@ -1,8 +1,4 @@
 
--- ============================================
--- SQL JOIN ASSIGNMENT
--- ============================================
-
 -- TASK 1: INNER JOIN
 -- List every loan with member and book details
 

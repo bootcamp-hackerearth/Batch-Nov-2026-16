@@ -1,9 +1,4 @@
 
--- ============================================
--- SQL SUBQUERIES ASSIGNMENT
--- Database: library_db
--- ============================================
-
 USE library_db;
 
 
