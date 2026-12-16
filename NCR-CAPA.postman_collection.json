@@ -1,0 +1,580 @@
+{
+  "info": {
+    "name": "NCR and CAPA | Sprint 2",
+    "description": "Run the first folder for a new NCR. Before running the second, set ready_ncr and ready_capa to an NCR in verification and its last unverified CAPA, owned by DO001 and due for review.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000/api/v1"
+    },
+    {
+      "key": "ncr_id",
+      "value": ""
+    },
+    {
+      "key": "capa_id",
+      "value": ""
+    },
+    {
+      "key": "ready_ncr",
+      "value": ""
+    },
+    {
+      "key": "ready_capa",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. New critical NCR",
+      "item": [
+        {
+          "name": "Create a critical report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"final\",\n  \"item_id\": \"DEMO-42\",\n  \"lot_id\": \"{{$guid}}\",\n  \"quantity\": 2,\n  \"severity\": \"critical\",\n  \"description\": \"Cracked housing\",\n  \"detected_by\": \"INS001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"ncr_id\", pm.response.json().ncr_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check the manager inbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/notifications?actor_id=QM001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject closing an open NCR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QM001\",\n  \"closing_note\": \"Inspection confirms the corrective action.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record containment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/containment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QE001\",\n  \"action\": \"Isolate the affected batch\",\n  \"owner\": \"DO001\",\n  \"lot_hold\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a CAPA without an RCA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/capas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QE001\",\n  \"type\": \"corrective\",\n  \"action\": \"Clean and inspect the valve\",\n  \"owner\": \"DO001\",\n  \"due_date\": \"{{due}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"due\", new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save a five whys analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/rca",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QE001\",\n  \"method\": \"5why\",\n  \"problem_statement\": \"Two cracked housings at final inspection today\",\n  \"cause_chain\": [\n    \"High pressure\",\n    \"Stuck valve\",\n    \"Debris\"\n  ],\n  \"root_cause_category\": \"machine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve the RCA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/rca/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approver_id\": \"QE002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add a corrective action",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/capas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QE001\",\n  \"type\": \"corrective\",\n  \"action\": \"Clean and inspect the valve\",\n  \"owner\": \"DO001\",\n  \"due_date\": \"{{due}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"due\", new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"capa_id\", pm.response.json().capa_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Implement the action",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/capas/{{capa_id}}/implement",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"DO001\",\n  \"implemented_at\": \"{{implemented}}\",\n  \"evidence_ref\": \"WO-12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"implemented\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an early check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/capas/{{capa_id}}/effectiveness",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"DO001\",\n  \"result\": \"effective\",\n  \"evidence_ref\": \"INSPECTION-90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Block closure until verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ncr_id}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QM001\",\n  \"closing_note\": \"Inspection confirms the corrective action.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Verify a due CAPA and close its NCR",
+      "item": [
+        {
+          "name": "Record effectiveness",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/capas/{{ready_capa}}/effectiveness",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"DO001\",\n  \"result\": \"effective\",\n  \"evidence_ref\": \"INSPECTION-90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a non-manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ready_ncr}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QE001\",\n  \"closing_note\": \"Inspection confirms the corrective action.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close the verified NCR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ncrs/{{ready_ncr}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actor_id\": \"QM001\",\n  \"closing_note\": \"Inspection confirms the corrective action.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Reports and reminders",
+      "item": [
+        {
+          "name": "View repeat groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/repeats?days=180"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "View overdue work",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/overdue"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check the owner inbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/notifications?actor_id=DO001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
