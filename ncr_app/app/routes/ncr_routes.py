@@ -1,6 +1,7 @@
 from flask import Blueprint, request
-from app.db import get_connection, new_id, add_log, find_ncr
+from app.db import get_connection, new_id, add_log, find_ncr,change_status
 from app.models import NCR
+import os
 
 ncr_bp = Blueprint("ncr", __name__, url_prefix="/api/v1/ncrs")
 
@@ -147,3 +148,61 @@ def delete_ncr(ncr_id):
     finally:
         conn.close()
 
+
+@ncr_bp.post("/<ncr_id>/close")
+def close_ncr(ncr_id):
+    data =request.get_json(silent=True) or {}
+
+    if data.get("actor_id") !=os.getenv("QUALITY_MANAGER_ID"):
+        return {"error": "only Quality Manager can close"},403
+    if not data.get("closing_note"):
+        return {"error": "closing_note is required"},422
+
+    conn =get_connection()
+    try:
+        cursor =conn.cursor(dictionary=True, buffered=True)
+        ncr =find_ncr(cursor,ncr_id)
+
+        if not ncr:
+            return {"error": "NCR not found"},404
+        sql ="""SELECT
+                    (SELECT COUNT(*) FROM containment
+                     WHERE ncr_id =%s AND done_at IS NOT NULL) AS contained,
+
+                    (SELECT COUNT(*) FROM rca
+                     WHERE ncr_id =%s AND approved_at IS NOT NULL) AS approved,
+
+                    (SELECT COUNT(*) FROM capa
+                     WHERE ncr_id =%s
+                     AND status IN ('open', 'in_progress', 'implemented')) AS pending,
+
+                    (SELECT COUNT(*) FROM capa
+                     WHERE ncr_id =%s AND status ='verified') AS verified"""
+
+        cursor.execute(sql, (ncr_id,ncr_id,ncr_id,ncr_id))
+
+        check =cursor.fetchone()
+        ready = (
+            check["contained"]
+            and check["approved"]
+            and check["verified"]
+        )
+
+        if not ready or check["pending"] or ncr["status"] not in ("capa_open", "verifying"):
+            return {"error": "NCR is not ready to close",
+                    "details": check},422
+
+        cursor.execute("UPDATE ncr SET closing_note =%s WHERE ncr_id =%s",
+            (data["closing_note"],ncr_id))
+
+        change_status(cursor,ncr,"closed",data["actor_id"])
+        conn.commit()
+
+        return {"status": "closed"}
+
+    except Exception as error:
+        conn.rollback()
+        return {"error": str(error)}, 500
+
+    finally:
+        conn.close()
