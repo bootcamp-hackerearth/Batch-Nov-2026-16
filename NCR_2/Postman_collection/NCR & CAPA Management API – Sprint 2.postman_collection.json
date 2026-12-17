@@ -1,0 +1,387 @@
+{
+  "info": {
+    "_postman_id": "115c5d10-6183-457d-8d90-2d8f314474ee",
+    "name": "NCR & CAPA Management API – Sprint 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60795123",
+    "_collection_link": "https://go.postman.co/collection/60795123-115c5d10-6183-457d-8d90-2d8f314474ee?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Create NCR",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const response = pm.response.json();\r",
+              "\r",
+              "if (response.ncr_id) {\r",
+              "    pm.collectionVariables.set(\"ncr_id\", response.ncr_id);\r",
+              "    console.log(\"NCR ID saved:\", response.ncr_id);\r",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"source\": \"incoming\",\r\n  \"item_id\": \"ITEM-201\",\r\n  \"lot_id\": \"LOT-201\",\r\n  \"quantity\": 10,\r\n  \"severity\": \"critical\",\r\n  \"description\": \"Pump leakage detected during incoming inspection\",\r\n  \"detected_by\": \"Aravind\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Create Containment",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"action\": \"Separate defective pump units\",\r\n  \"owner\": \"Quality_Engineer\",\r\n  \"actor\": \"Quality_Engineer\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/{{ncr_id}}/containment",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "{{ncr_id}}",
+            "containment"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Create RCA",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"method\": \"5why\",\r\n  \"problem_statement\": \"Pump leakage detected during incoming inspection\",\r\n  \"cause_chain\": [\r\n    \"Seal was damaged\",\r\n    \"Seal material was not suitable\",\r\n    \"Incorrect material specification was selected\"\r\n  ],\r\n  \"root_cause_category\": \"material\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/{{ncr_id}}/rca",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "{{ncr_id}}",
+            "rca"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Approve RCA",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"approver\": \"Quality_Manager\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/{{ncr_id}}/rca/approve",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "{{ncr_id}}",
+            "rca",
+            "approve"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Create CAPA",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const response = pm.response.json();\r",
+              "\r",
+              "if (response.capa_id) {\r",
+              "    pm.collectionVariables.set(\"capa_id\", response.capa_id);\r",
+              "    console.log(\"CAPA ID saved:\", response.capa_id);\r",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"type\": \"corrective\",\r\n  \"action\": \"Replace damaged pump seals with approved material\",\r\n  \"owner\": \"Quality_Engineer\",\r\n  \"due_date\": \"2026-12-30\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/{{ncr_id}}/capa",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "{{ncr_id}}",
+            "capa"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - Implement CAPA",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"actor\": \"Quality_Engineer\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/capa/{{capa_id}}/implement",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "capa",
+            "{{capa_id}}",
+            "implement"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Record Effectiveness",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"result\": \"effective\",\r\n  \"evidence_ref\": \"Inspection report IR-201\",\r\n  \"actor\": \"Quality_Engineer\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/capa/{{capa_id}}/effectiveness",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "capa",
+            "{{capa_id}}",
+            "effectiveness"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - Close NCR",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"actor\": \"Quality_Manager\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/{{ncr_id}}/close",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "{{ncr_id}}",
+            "close"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 - Repeat NCR Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/ncrs/repeats",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ncrs",
+            "repeats"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 - Effectiveness Reminders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/capas/effectiveness/reminders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "capas",
+            "effectiveness",
+            "reminders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 - Overdue CAPA Escalations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/capas/overdue/escalations",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "capas",
+            "overdue",
+            "escalations"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "ncr_id",
+      "value": ""
+    },
+    {
+      "key": "capa_id",
+      "value": "",
+      "type": "default"
+    }
+  ]
+}
