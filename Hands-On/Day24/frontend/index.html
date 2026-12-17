@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CORS Test</title>
+</head>
+<body>
+    <h1>Flask API CORS Test</h1>
+
+    <button onclick="testAPI()">Test API</button>
+
+    <pre id="result"></pre>
+
+    <script>
+        async function testAPI() {
+            try {
+                const response = await fetch(
+                    "http://127.0.0.1:5000/api/v1/trainees"
+                );
+
+                const data = await response.json();
+
+                document.getElementById("result").textContent =
+                    JSON.stringify(data, null, 2);
+
+                console.log("API response:", data);
+
+            } catch (error) {
+                document.getElementById("result").textContent =
+                    error.toString();
+
+                console.error("CORS test error:", error);
+            }
+        }
+    </script>
+</body>
+</html>
