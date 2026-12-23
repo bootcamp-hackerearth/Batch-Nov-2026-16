@@ -1,5 +1,5 @@
 
-import routes.ncr_closure_route as closure_module
+import ncr.lifecycle.ncr_closure_route as closure_module
 from app import app
 from models import NCR, User
 

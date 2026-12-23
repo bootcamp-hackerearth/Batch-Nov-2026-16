@@ -1,5 +1,5 @@
 
-import routes.capa_route as capa_module
+import ncr.capa.capa_route as capa_module
 from app import app
 from models import NCR, RCA
 

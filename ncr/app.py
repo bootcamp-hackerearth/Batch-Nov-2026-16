@@ -1,14 +1,14 @@
 from flask import Flask
 
-from routes.ncr_routes import ncrs_bp
-from routes.containment_route import containment_bp
-from routes.rca_route import rca_bp
-from routes.rca_approval_route import rca_approval_bp
-from routes.capa_route import capa_bp
-from routes.capa_implementation_route import capa_implementation_bp
-from routes.capa_effectiveness_route import capa_effectiveness_bp
-from routes.ncr_closure_route import ncr_closure_bp
-from routes.repeat_report_route import repeat_report_bp
+from intake.ncr_routes import ncrs_bp
+from containment.containment_route import containment_bp
+from rca.rca_route import rca_bp
+from rca.rca_approval_route import rca_approval_bp
+from capa.capa_route import capa_bp
+from capa.capa_implementation_route import capa_implementation_bp
+from capa.capa_effectiveness_route import capa_effectiveness_bp
+from lifecycle.ncr_closure_route import ncr_closure_bp
+from repeats.repeat_report_route import repeat_report_bp
 
 app = Flask(__name__)
 
