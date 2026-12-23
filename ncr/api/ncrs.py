@@ -11,7 +11,7 @@ from ncr.intake.ncr import create_ncr, validate_ncr
 from ncr.lifecycle.transitions import close_ncr
 from ncr.notifications import get_notifications
 from ncr.repeats.detect import repeat_report
-from ncr.reports import overdue_report
+from ncr.reports import ncr_count, overdue_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
@@ -87,6 +87,10 @@ def post_close(ncr_id):
         raise ClosureError("Expected a JSON object.")
     close_ncr(ncr_id.hex, data.get("actor_id"), data.get("closing_note"), current_app.config["DB_NAME"])
     return {"status": "closed"}, 200
+
+@ncr_bp.get("/reports/ncr-count")
+def get_ncr_count():
+    return ncr_count(current_app.config["DB_NAME"]), 200
 
 @ncr_bp.get("/reports/repeats")
 def get_repeats():

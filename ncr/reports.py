@@ -2,6 +2,11 @@ from uuid import UUID
 from ncr.config import connect_db
 from ncr.containment.hold import containment_due
 
+def ncr_count(db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        cursor.execute("SELECT COUNT(*) AS total FROM ncr")
+        return cursor.fetchone()
+
 def overdue_report(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         cursor.execute("""

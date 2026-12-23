@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Overview | NCR &amp; CAPA</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body id="overview">
+    <header class="sidebar">
+        <a class="brand" href="#overview" aria-label="NCR and CAPA overview">
+            <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M6 2h13l8 8v18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="white" stroke="none"/>
+                <path d="M19 2v8h8" fill="#91b6ff" stroke="none"/>
+                <path d="M10 15h11M10 20h11M10 25h6" stroke="#315cda"/>
+            </svg>
+            NCR &amp; CAPA
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-link" href="#notifications">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/>
+                </svg>
+                Notifications
+            </a>
+            <a class="nav-link" href="#ncr">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
+                </svg>
+                NCR
+            </a>
+            <a class="nav-link" href="#containment">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
+                </svg>
+                Containment
+            </a>
+            <a class="nav-link" href="#rca">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7"/>
+                    <path d="m15 15 6 6"/>
+                </svg>
+                Root Cause Analysis
+            </a>
+            <a class="nav-link" href="#capa">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="2" width="8" height="4" rx="1"/>
+                    <path d="M8 4H4v18h16V4h-4M8 11h8M8 16h5"/>
+                </svg>
+                CAPA
+            </a>
+            <a class="nav-link" href="#effectiveness">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="5"/>
+                    <circle cx="12" cy="12" r="1"/>
+                </svg>
+                Effectiveness check
+            </a>
+            <a class="nav-link" href="#audit">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/>
+                </svg>
+                Audit log
+            </a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-bar">Non-conformance &amp; CAPA management</div>
+        <div class="content">
+            <div class="overview-heading">
+                <h1>Overview</h1>
+                <button type="button" class="btn btn-sm" id="refresh">Refresh</button>
+            </div>
+
+            <section class="dashboard" aria-label="Quality summary" aria-live="polite">
+                <div class="card">
+                    <h2>Total NCRs</h2>
+                    <output id="total-count">–</output>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
+                    </svg>
+                </div>
+                <div class="card">
+                    <h2>Overdue containment</h2>
+                    <output id="pending-count">–</output>
+                    <svg class="icon containment-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l3 2"/>
+                    </svg>
+                </div>
+                <div class="card">
+                    <h2>Overdue CAPAs</h2>
+                    <output id="overdue-count">–</output>
+                    <svg class="icon overdue-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                        <path d="M7 3v4M17 3v4M3 10h18M12 13v2m0 3v.1"/>
+                    </svg>
+                </div>
+                <div class="card">
+                    <h2>Repeat NCRs (180 days)</h2>
+                    <output id="repeat-count">–</output>
+                    <svg class="icon repeat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="8" y="8" width="13" height="13" rx="2"/>
+                        <path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>
+                    </svg>
+                </div>
+            </section>
+            <p id="report-error" role="status" hidden>Some counts are unavailable. Refresh to try again.</p>
+
+            <h2 class="table-heading">Requirements and deadlines</h2>
+            <table class="table align-middle" aria-label="Quality requirements and deadlines">
+                <thead>
+                    <tr>
+                        <th scope="col">Activity</th>
+                        <th scope="col">Requirement</th>
+                        <th scope="col">When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr id="notifications">
+                        <th scope="row">Critical alert</th>
+                        <td>Notify the quality manager.</td>
+                        <td>Within 1 minute</td>
+                    </tr>
+                    <tr id="ncr">
+                        <th scope="row">NCR</th>
+                        <td>Record the defect and severity. Critical lots go on hold automatically.</td>
+                        <td>At detection</td>
+                    </tr>
+                    <tr id="containment">
+                        <th scope="row">Containment</th>
+                        <td>Record the action, owner and lot hold status.</td>
+                        <td><strong>24 hours</strong> for critical<br><strong>72 hours</strong> for major or minor</td>
+                    </tr>
+                    <tr id="rca">
+                        <th scope="row">Root cause analysis</th>
+                        <td>A quality engineer other than the NCR reporter must approve the analysis.</td>
+                        <td>Before CAPA creation</td>
+                    </tr>
+                    <tr id="capa">
+                        <th scope="row">CAPA</th>
+                        <td>Set action deadlines from the date of RCA approval.</td>
+                        <td><strong>30 days</strong> for corrective<br><strong>60 days</strong> for preventive</td>
+                    </tr>
+                    <tr id="effectiveness">
+                        <th scope="row">Effectiveness check</th>
+                        <td>The action owner records the result and supporting evidence.</td>
+                        <td><strong>90 days</strong> after implementation</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">NCR closure</th>
+                        <td>The quality manager adds a closing note.</td>
+                        <td>Once all actions are verified effective</td>
+                    </tr>
+                    <tr id="audit">
+                        <th scope="row">Audit log</th>
+                        <td>Log the previous and new status, actor and timestamp.</td>
+                        <td>At each status change</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <footer>Manufacturing Quality Management &middot; MFG-CP-04</footer>
+
+    <script>
+        const refresh = document.getElementById("refresh");
+        const error = document.getElementById("report-error");
+        const total = document.getElementById("total-count");
+        const pending = document.getElementById("pending-count");
+        const overdue = document.getElementById("overdue-count");
+        const repeats = document.getElementById("repeat-count");
+
+        async function getReport(path) {
+            const response = await fetch("/api/v1/reports/" + path, {
+                cache: "no-store",
+                signal: AbortSignal.timeout(10000)
+            });
+            if (!response.ok) throw new Error("Report unavailable");
+            return response.json();
+        }
+
+        async function loadTotal() {
+            const report = await getReport("ncr-count");
+            total.value = report.total;
+        }
+
+        async function loadOverdue() {
+            const report = await getReport("overdue");
+            // Late containment stays in the report after completion.
+            pending.value = report.late_containment.filter(item => !item.completed).length;
+            overdue.value = report.overdue_capas.length;
+        }
+
+        async function loadRepeats() {
+            const groups = await getReport("repeats?days=180");
+            const ids = groups.flatMap(group => group.ncr_ids);
+            repeats.value = new Set(ids).size;
+        }
+
+        async function loadDashboard() {
+            refresh.disabled = true;
+            refresh.textContent = "Refreshing…";
+            error.hidden = true;
+            total.value = pending.value = overdue.value = repeats.value = "–";
+
+            const results = await Promise.allSettled([loadTotal(), loadOverdue(), loadRepeats()]);
+            error.hidden = results.every(result => result.status === "fulfilled");
+            refresh.disabled = false;
+            refresh.textContent = "Refresh";
+        }
+
+        refresh.addEventListener("click", loadDashboard);
+        loadDashboard();
+    </script>
+</body>
+</html>
