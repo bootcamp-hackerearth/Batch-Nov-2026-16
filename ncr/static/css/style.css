@@ -77,7 +77,7 @@ body {
 }
 
 body:has(#notifications:target) a[href="#notifications"],
-body:has(#ncr:target) a[href="#ncr"],
+.sidebar .nav-link[aria-current="page"],
 body:has(#containment:target) a[href="#containment"],
 body:has(#rca:target) a[href="#rca"],
 body:has(#capa:target) a[href="#capa"],
@@ -320,5 +320,193 @@ footer {
 
     .table tbody td:last-child {
         padding-bottom: 1rem;
+    }
+}
+
+/* NCR intake */
+.ncr-page :is(.page-bar, .content, footer) {
+    max-width: none;
+    padding-inline: max(var(--spacing), (100% - 68rem) / 2);
+}
+
+.ncr-page .content {
+    padding-block: 1.5rem;
+}
+
+.ncr-panel {
+    margin-top: 1rem;
+    padding: clamp(1rem, 2.25vw, 1.5rem);
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 6px #20243d08;
+}
+
+.ncr-panel fieldset {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.ncr-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+
+.ncr-panel h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    font-weight: 600;
+}
+
+.ncr-panel .icon {
+    color: var(--accent);
+}
+
+#item-title, .ncr-actions {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+}
+
+.form-note {
+    font-size: 0.875rem;
+    color: var(--muted);
+    margin: 0;
+}
+
+.ncr-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    margin-top: 1rem;
+}
+
+.ncr-fields .wide, .ncr-fields .reporter {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+@container (min-width: 55rem) {
+    .report-fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .report-fields .reporter {
+        grid-column: auto;
+    }
+}
+
+.ncr-fields label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ncr-fields :is(input, select, textarea) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    color: var(--text);
+    background-color: white;
+    border: 1px solid #c8d0df;
+    border-radius: 0.375rem;
+}
+
+.ncr-fields :is(input, select) {
+    height: 2.625rem;
+}
+
+.ncr-fields ::placeholder, .ncr-fields select:invalid {
+    color: #657289;
+    opacity: 1;
+}
+
+.ncr-fields option {
+    color: var(--text);
+}
+
+.ncr-fields select {
+    padding-right: 2.25rem;
+    text-overflow: ellipsis;
+}
+
+.ncr-fields textarea {
+    resize: vertical;
+}
+
+.ncr-fields :focus {
+    outline: 2px solid transparent;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px #315cda24;
+}
+
+.ncr-fields :user-invalid {
+    border-color: #b42318;
+}
+
+.required {
+    color: #b42318;
+}
+
+.ncr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ncr-actions .btn {
+    box-sizing: border-box;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid #c8d0df;
+    border-radius: 0.375rem;
+    background: white;
+    color: var(--text);
+    font: 600 0.9375rem/1.4 system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ncr-actions .btn-outline-secondary:hover {
+    background: var(--canvas);
+}
+
+.ncr-actions .btn-primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: white;
+}
+
+.ncr-actions .btn-primary:hover {
+    background: #254ab8;
+}
+
+@container (max-width: 34rem) {
+    .ncr-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ncr-fields :is(input, select, textarea) {
+        font-size: 1rem;
+    }
+
+    .ncr-actions .btn {
+        flex: 1 0 auto;
+        padding-inline: 0.75rem;
     }
 }
