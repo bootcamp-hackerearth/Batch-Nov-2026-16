@@ -19,12 +19,19 @@ class User(Base):
                               "department_owner", "auditor"), nullable=False)
     is_active = mapped_column(Boolean(), nullable=False, server_default="1")
 
+class ItemMaster(Base):
+    __tablename__ = "item_master"
+
+    item_id = mapped_column(String(20), primary_key=True)
+    description = mapped_column(String(100), nullable=False)
+    item_family = mapped_column(String(30), nullable=False)
+
 class NCR(Base):
     __tablename__ = "ncr"
 
     ncr_id = mapped_column(Uuid(), primary_key=True, default=uuid4)
     source = mapped_column(Enum("incoming", "in_process", "final", "customer", "audit"), nullable=False)
-    item_id = mapped_column(Text(), nullable=False)
+    item_id = mapped_column(String(20), ForeignKey("item_master.item_id", ondelete="RESTRICT"), nullable=False)
     lot_id = mapped_column(Uuid(), nullable=True)
     serial_no = mapped_column(Text(), nullable=True)
     quantity = mapped_column(Numeric(12, 3), nullable=False)
