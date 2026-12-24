@@ -5,7 +5,7 @@ import pytest
 from ncr.app import create_app
 from ncr.config import DB_NAME, TEST_DB_NAME, connect_db
 from ncr.jobs import run_checks
-from ncr.setup_db import setup_database
+from ncr.setup_db import MANUFACTURING_ITEMS, setup_database
 
 API = "/api/v1"
 ENGINEER = "QE001"
@@ -45,9 +45,9 @@ def query(client, sql, *params):
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
-def create(client, severity="major", item=None):
+def create(client, severity="major", item="ITM-1003"):
     response = client.post(API + "/ncrs", json={
-        "source": "final", "item_id": item or str(uuid4()), "lot_id": str(uuid4()),
+        "source": "final", "item_id": item, "lot_id": str(uuid4()),
         "quantity": 2, "severity": severity, "description": "Crack", "detected_by": "INS001",
     })
     assert response.status_code == 201
@@ -102,6 +102,27 @@ def inbox(client, actor, ncr):
     assert response.status_code == 200
     return [row for row in response.json if row["ncr_id"] == ncr]
 
+def test_item_catalogue_and_intake(client):
+    response = client.get(API + "/items")
+    assert response.status_code == 200
+    items = response.json
+    ids = [row["item_id"] for row in items]
+    assert ids == sorted(set(ids))
+    for item_id, description, family in MANUFACTURING_ITEMS:
+        assert {"item_id": item_id, "description": description, "item_family": family} in items
+
+    ncr = create(client, item=" ITM-1006 ")
+    assert query(client, "SELECT item_id FROM ncr WHERE ncr_id = %s", UUID(ncr).hex) == [{"item_id": "ITM-1006"}]
+
+def test_unknown_item_rejected_before_hold(client):
+    lot = uuid4()
+    response = client.post(API + "/ncrs", json={
+        "source": "incoming", "item_id": "ITM-UNKNOWN", "lot_id": str(lot), "quantity": 1,
+        "severity": "critical", "description": "Crack", "detected_by": "INS001",
+    })
+    assert response.status_code == 422 and response.json["code"] == "INVALID_NCR"
+    assert query(client, "SELECT ncr_id FROM ncr WHERE lot_id = %s", lot.hex) == []
+
 def test_t01_invalid_transition(client):
     ncr = create(client)
     response = client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE)
@@ -143,16 +164,22 @@ def test_t04_critical_notification(client):
     assert len(holds) == 1 and holds[0]["lot_hold"] and holds[0]["done_at"]
 
 def test_t05_repeat_detection(client):
-    item = str(uuid4())
+    item = "ITM-1001"
     first = create(client, item=item)
     investigate(client, first)
     query(client, "UPDATE ncr SET detected_at = %s WHERE ncr_id = %s", now() - timedelta(days=120), UUID(first).hex)
+    other = create(client, item="ITM-1002")
+    investigate(client, other)
     second = create(client, item=item)
     investigate(client, second)
+    # Previous test runs may have added other NCRs for the same catalogue items.
     groups = client.get(API + "/reports/repeats?days=180").json
-    assert {"item_id": item, "category": "machine", "ncr_ids": [first, second]} in groups
-    assert not any(row["item_id"] == item for row in client.get(API + "/reports/repeats?days=60").json)
-    rows = query(client, "SELECT repeat_flag FROM ncr WHERE item_id = %s", item)
+    matches = [row for row in groups if row["item_id"] == item and row["category"] == "machine"]
+    assert len(matches) == 1
+    assert [key for key in matches[0]["ncr_ids"] if key in (first, second, other)] == [first, second]
+    recent = client.get(API + "/reports/repeats?days=60").json
+    assert all(first not in row["ncr_ids"] for row in recent)
+    rows = query(client, "SELECT repeat_flag FROM ncr WHERE ncr_id IN (%s, %s)", UUID(first).hex, UUID(second).hex)
     assert len(rows) == 2 and all(row["repeat_flag"] for row in rows)
 
 def test_t06_effectiveness_reminder(client, db_name):
@@ -259,7 +286,7 @@ def test_mysql_audit_log_is_append_only(client):
         assert error.value.sqlstate == "45000"
 
 def test_critical_intake_without_manager(client):
-    item = str(uuid4())
+    lot = uuid4()
     before = query(client, "SELECT COUNT(*) AS total FROM containment")
     assert query(client, "SELECT user_id FROM users WHERE user_id = 'QM001' AND is_active = TRUE")
     # Restore the test manager even if an assertion fails.
@@ -267,11 +294,11 @@ def test_critical_intake_without_manager(client):
     try:
         assert client.get(API + "/notifications", query_string={"actor_id": MANAGER}).status_code == 403
         response = client.post(API + "/ncrs", json={
-            "source": "incoming", "item_id": item, "quantity": 1, "severity": "critical",
+            "source": "incoming", "item_id": "ITM-1003", "lot_id": str(lot), "quantity": 1, "severity": "critical",
             "description": "Crack", "detected_by": "INS001",
         })
         assert response.status_code == 503
-        assert query(client, "SELECT ncr_id FROM ncr WHERE item_id = %s", item) == []
+        assert query(client, "SELECT ncr_id FROM ncr WHERE lot_id = %s", lot.hex) == []
         assert query(client, "SELECT COUNT(*) AS total FROM containment") == before
     finally:
         query(client, "UPDATE users SET is_active = TRUE WHERE user_id = %s", "QM001")

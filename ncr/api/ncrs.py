@@ -8,6 +8,7 @@ from ncr.exceptions import (
     RCAValidationError, ReportError,
 )
 from ncr.intake.ncr import create_ncr, validate_ncr
+from ncr.items import list_items
 from ncr.lifecycle.transitions import close_ncr
 from ncr.notifications import get_notifications
 from ncr.repeats.detect import repeat_report
@@ -15,6 +16,10 @@ from ncr.reports import ncr_count, overdue_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
+
+@ncr_bp.get("/items")
+def get_items():
+    return list_items(current_app.config["DB_NAME"]), 200
 
 @ncr_bp.post("/ncrs")
 def post_ncr():

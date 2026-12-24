@@ -8,7 +8,7 @@ from ncr.app import create_app
 def capa():
     return {
         "capa_id": uuid4().hex, "capa_status": "implemented",
-        "ncr_id": uuid4().hex, "status": "verifying", "owner": "DO001", "item_id": "P-101",
+        "ncr_id": uuid4().hex, "status": "verifying", "owner": "DO001", "item_id": "ITM-1003",
         "effectiveness_check_due": date(2026, 4, 1),
         "recorded_at": datetime(2026, 4, 1),
     }

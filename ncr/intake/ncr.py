@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 from uuid import UUID, uuid4
 from ncr.config import connect_db
 from ncr.containment.hold import hold_critical_lot
+from ncr.items import require_item
 from ncr.users import require_user
 
 def optional_text(data, field):
@@ -24,6 +25,9 @@ def validate_ncr(data):
         if not isinstance(value, str) or not value.strip():
             return f"{field} must be a non-empty string."
 
+    if len(data["item_id"].strip()) > 20:
+        return "item_id must be at most 20 characters."
+
     if data["source"] not in ("incoming", "in_process", "final", "customer", "audit"):
         return "Invalid NCR source."
     
@@ -36,7 +40,9 @@ def validate_ncr(data):
         if value is not None and not isinstance(value, str):
             return f"{field} must be a string."
 
+    # Example lot UUID: d9631cd2-6abe-58c5-89cf-9e7d1583d377
     lot_id = optional_text(data, "lot_id")
+    # Sample serials use SN-{ITEM_NUMBER}-{YYMMDD}-{SEQUENCE}, e.g. SN-1006-250727-0003.
     serial_no = optional_text(data, "serial_no")
 
     if data["source"] == "final" and not lot_id and not serial_no:
@@ -77,20 +83,14 @@ def create_ncr(data, db_name):
             description, detected_by, status, repeat_flag, detected_at
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'open', FALSE, UTC_TIMESTAMP(6))
     """
-    values = (
-        ncr_id.hex,
-        data["source"],
-        data["item_id"].strip(),
-        lot_id,
-        optional_text(data, "serial_no"),
-        round(Decimal(str(data["quantity"])), 3),
-        data["severity"],
-        data["description"].strip(),
-    )
 
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         detector = require_user(cursor, data["detected_by"])
-        cursor.execute(sql, values + (detector,))
+        item_id = require_item(cursor, data["item_id"])
+        cursor.execute(sql, (
+            ncr_id.hex, data["source"], item_id, lot_id, optional_text(data, "serial_no"),
+            round(Decimal(str(data["quantity"])), 3), data["severity"], data["description"].strip(), detector,
+        ))
 
         if data["severity"] == "critical":
             hold_critical_lot(cursor, ncr_id.hex, lot_id)

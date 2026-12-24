@@ -29,7 +29,7 @@ def test_save_rca(rca_data, method):
         cursor = connection.cursor.return_value.__enter__.return_value
         cursor.fetchone.side_effect = [{
             "ncr_id": ncr_id.hex, "status": "contained", "recorded_at": recorded_at,
-            "item_id": "P-101",
+            "item_id": "ITM-1003",
         }, {"user_id": "QE001"}]
         response = client.post(f"/api/v1/ncrs/{ncr_id}/rca", json=rca_data)
 
