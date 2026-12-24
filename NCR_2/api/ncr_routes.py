@@ -7,7 +7,6 @@ from intake.ncr import NCR
 from containment.hold import LotHold
 from notifications.notification import Notification
 
-
 ncr_bp = Blueprint("ncr", __name__)
 
 ALLOWED_SOURCES = {
