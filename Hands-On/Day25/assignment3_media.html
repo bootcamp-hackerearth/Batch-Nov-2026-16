@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 3 - Audio and Video</title>
+
+    <style>
+        /* Contrast ratio: black on white = 21:1 (WCAG AAA) */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 20px;
+            line-height: 1.6;
+        }
+
+        video {
+            max-width: 100%;
+            height: auto;
+        }
+
+        a {
+            color: #0000ee;
+        }
+
+        a:focus,
+        button:focus,
+        video:focus {
+            outline: 3px solid #ff6600;
+            outline-offset: 3px;
+        }
+
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 10px;
+            background: #ffffff;
+            color: #000000;
+            padding: 10px;
+            border: 2px solid #000000;
+        }
+
+        .skip-link:focus {
+            left: 10px;
+            z-index: 1000;
+        }
+
+        nav a {
+            margin-right: 15px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- Skip link: first focusable element -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+        <p>Learning how to embed media with accessibility support.</p>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html">Create Trainee</a>
+            <a href="about.html">About</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Audio and Video in HTML</h2>
+
+        <h2>HTML Video Example</h2>
+
+        <video width="600" controls>
+
+            <source
+                src="https://www.w3schools.com/html/mov_bbb.mp4"
+                type="video/mp4"
+            >
+
+            <!--
+            The track element provides captions for video content.
+            Captions display spoken dialogue and relevant sounds
+            as text, helping deaf and hard-of-hearing users
+            understand the video.
+            -->
+            <track
+                kind="captions"
+                src="captions.vtt"
+                srclang="en"
+                label="English Captions"
+                default
+            >
+
+            Sorry, your browser does not support HTML video.
+
+        </video>
+
+        <p>
+            This video demonstrates how to use the HTML video element
+            with controls, source and captions.
+        </p>
+
+        <p>
+            <a href="#top" aria-label="Back to top">↑ Back to Top</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>Assignment 3 - Audio and Video</p>
+        <p>&copy; 2026 Trainee Management System. All rights reserved.</p>
+    </footer>
+
+</body>
+
+</html>

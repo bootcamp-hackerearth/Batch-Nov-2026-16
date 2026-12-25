@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Trainee</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 20px;
+        }
+
+        /* WCAG AA contrast check:
+           Black text (#000000) on white background (#FFFFFF)
+           Contrast ratio: 21:1 - PASS (required: 4.5:1)
+        */
+
+        .skip-link {
+            position: absolute;
+            top: -50px;
+            left: 10px;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 10px;
+            z-index: 1000;
+        }
+
+        .skip-link:focus {
+            top: 10px;
+        }
+
+        a:focus,
+        button:focus,
+        input:focus,
+        select:focus {
+            outline: 3px solid #005fcc;
+            outline-offset: 3px;
+        }
+
+        nav a {
+            margin-right: 15px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- First focusable element: Skip link -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html" aria-current="page">
+                Create Trainee
+            </a>
+        </nav>
+
+        <p>Enter trainee details using the form below.</p>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Create New Trainee</h2>
+
+        <form action="#" method="post">
+
+            <fieldset>
+
+                <legend>Trainee Information</legend>
+
+                <!-- Trainee Name -->
+                <label for="name">Trainee Name:</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter trainee name"
+                    minlength="3"
+                    maxlength="50"
+                    required
+                >
+
+                <br><br>
+
+                <!-- Email Address -->
+                <label for="email">Email Address:</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="example@gmail.com"
+                    required
+                >
+
+                <br><br>
+
+                <!-- Trainee Score -->
+                <label for="score">Score:</label>
+                <input
+                    type="number"
+                    id="score"
+                    name="score"
+                    min="0"
+                    max="100"
+                    step="1"
+                    placeholder="Enter score"
+                    required
+                >
+
+                <br><br>
+
+                <!-- Joining Date -->
+                <label for="joined">Joining Date:</label>
+                <input
+                    type="date"
+                    id="joined"
+                    name="joined"
+                    required
+                >
+
+                <br><br>
+
+                <!-- Batch Selection -->
+                <label for="batch">Select Batch:</label>
+                <select
+                    id="batch"
+                    name="batch"
+                    required
+                >
+                    <option value="">-- Select Batch --</option>
+                    <option value="Batch A">Batch A</option>
+                    <option value="Batch B">Batch B</option>
+                    <option value="Batch C">Batch C</option>
+                </select>
+
+                <br><br>
+
+                <!-- Submit Button -->
+                <button type="submit">Create Trainee</button>
+
+                <!-- Cancel Button -->
+                <button type="button" onclick="this.form.reset()">
+                    Cancel
+                </button>
+
+                <!--
+                If the Cancel button's type attribute is omitted,
+                its default type inside a form is submit.
+                Clicking it could submit the form instead of cancelling.
+                -->
+
+            </fieldset>
+
+        </form>
+
+        <p>
+            <a href="trainees.html">Back to Trainee List</a>
+        </p>
+
+        <!-- Accessible icon-only link -->
+        <p>
+            <a href="#top" aria-label="Back to top">↑</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 Trainee Management System</p>
+    </footer>
+
+    <!-- Test keyboard navigation using Tab and Shift + Tab. -->
+
+</body>
+
+</html>

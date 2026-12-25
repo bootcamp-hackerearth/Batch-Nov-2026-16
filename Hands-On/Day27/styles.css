@@ -1,0 +1,178 @@
+
+/* =========================================
+   TASK 1: SPECIFICITY TEST
+   ========================================= */
+
+/*
+PREDICTION BEFORE TESTING:
+
+The ID selector (#special) will win because
+ID specificity is higher than class and element
+specificity.
+
+Expected winning color: RED
+*/
+
+/* Element selector */
+p {
+    color: blue;
+}
+
+/* Class selector */
+.highlight {
+    color: green;
+}
+
+/* ID selector */
+#special {
+    color: red;
+}
+
+
+/* =========================================
+   TASK 2: REVERSE THE RULE ORDER
+   ========================================= */
+
+/*
+Now reverse the three rules below to test
+whether source order changes the result.
+
+The ID selector should STILL win because
+specificity is more important than source order
+when selector specificities are different.
+*/
+
+/* ID selector */
+#special {
+    color: red;
+}
+
+/* Class selector */
+.highlight {
+    color: green;
+}
+
+/* Element selector */
+p {
+    color: blue;
+}
+
+/*
+CONFIRMATION:
+The text remains RED.
+
+Even though the element selector comes last,
+the ID selector wins because it has higher
+specificity.
+*/
+
+
+/* =========================================
+   TASK 3: SOURCE ORDER TEST
+   ========================================= */
+
+/*
+Both selectors have equal specificity:
+.first = 0-1-0
+.second = 0-1-0
+
+Therefore, the rule appearing LAST wins.
+*/
+
+/* First ordering */
+.first {
+    color: purple;
+}
+
+.second {
+    color: orange;
+}
+
+/*
+EXPECTED RESULT: ORANGE
+
+The .second rule comes after .first,
+so orange wins.
+*/
+
+/*
+SECOND ORDERING TEST:
+
+Reverse these two rules and refresh the browser.
+Now purple should win.
+*/
+
+/*
+.second {
+    color: orange;
+}
+
+.first {
+    color: purple;
+}
+*/
+
+/* ==========================================
+   ASSIGNMENT 3: THE BOX MODEL
+   ========================================== */
+
+
+/* TASK 1: CONTENT-BOX DEMONSTRATION */
+
+/*
+Default box-sizing is content-box.
+
+Width = 300px
+Left + Right padding = 40px
+Left + Right border = 4px
+
+Actual rendered width:
+300 + 40 + 4 = 344px
+
+OBSERVATION:
+The element becomes 344px wide instead of 300px.
+*/
+
+.box-demo {
+    width: 300px;
+    padding: 20px;
+    border: 2px solid red;
+    background-color: lightblue;
+}
+
+
+/* TASK 2: BORDER-BOX FIX */
+
+/*
+Now box-sizing is border-box.
+
+Total rendered width = 300px.
+
+Padding and border are included inside
+the specified width.
+
+OBSERVATION:
+The element remains 300px wide.
+*/
+
+.box-demo-fixed {
+    width: 300px;
+    padding: 20px;
+    border: 2px solid green;
+    box-sizing: border-box;
+    background-color: lightgreen;
+}
+
+
+/* TASK 3: UNIVERSAL BOX-SIZING */
+
+/*
+Apply border-box to every element.
+
+This makes width and height calculations
+more predictable across the entire website.
+*/
+
+* {
+    box-sizing: border-box;
+}

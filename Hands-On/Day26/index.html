@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Trainee Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 20px;
+        }
+
+        /* WCAG AA contrast ratio: 21:1 - PASS */
+
+        .skip-link {
+            position: absolute;
+            top: -50px;
+            left: 10px;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 10px;
+            z-index: 1000;
+        }
+
+        .skip-link:focus {
+            top: 10px;
+        }
+
+        a:focus,
+        button:focus {
+            outline: 3px solid #005fcc;
+            outline-offset: 3px;
+        }
+
+        nav a {
+            margin-right: 15px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- First focusable element -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html" aria-current="page">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html">Create Trainee</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Welcome to Trainee Management System</h2>
+
+        <p>
+            This application helps manage trainee information,
+            scores, batches and joining dates.
+        </p>
+
+        <section>
+            <h2>Quick Actions</h2>
+
+            <ul>
+                <li>
+                    <a href="trainees.html">View All Trainees</a>
+                </li>
+
+                <li>
+                    <a href="trainee-create.html">Create New Trainee</a>
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Available Features</h2>
+
+            <ul>
+                <li>View trainee records</li>
+                <li>View individual trainee details</li>
+                <li>Create new trainee records</li>
+                <li>Edit existing trainee information</li>
+            </ul>
+        </section>
+
+        <p>
+            <a href="#top" aria-label="Back to top">↑</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 Trainee Management System</p>
+    </footer>
+
+</body>
+
+</html>

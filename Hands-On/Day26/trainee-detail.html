@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trainee Details - Trainee Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 20px;
+        }
+
+        /* WCAG AA contrast ratio: 21:1 - PASS */
+
+        .skip-link {
+            position: absolute;
+            top: -50px;
+            left: 10px;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 10px;
+            z-index: 1000;
+        }
+
+        .skip-link:focus {
+            top: 10px;
+        }
+
+        a:focus,
+        button:focus {
+            outline: 3px solid #005fcc;
+            outline-offset: 3px;
+        }
+
+        nav a {
+            margin-right: 15px;
+        }
+
+        dt {
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        dd {
+            margin-left: 0;
+        }
+
+        section {
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- First focusable element -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html">Create Trainee</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Trainee Details</h2>
+
+        <!-- Individual trainee information -->
+        <section aria-labelledby="trainee-name">
+
+            <h3 id="trainee-name">Alice Johnson</h3>
+
+            <dl>
+
+                <dt>Trainee ID</dt>
+                <dd>1</dd>
+
+                <dt>Email Address</dt>
+                <dd>
+                    <a href="mailto:alice@example.com">
+                        alice@example.com
+                    </a>
+                </dd>
+
+                <dt>Score</dt>
+                <dd>85</dd>
+
+                <dt>Joining Date</dt>
+                <dd>2026-11-10</dd>
+
+                <dt>Batch</dt>
+                <dd>Batch A</dd>
+
+            </dl>
+
+        </section>
+
+        <!-- Trainee actions -->
+        <section aria-labelledby="actions-heading">
+
+            <h3 id="actions-heading">Manage Trainee</h3>
+
+            <p>
+                <a href="trainee-edit.html?id=1">
+                    Edit Trainee
+                </a>
+            </p>
+
+            <p>
+                <a href="trainees.html">
+                    Back to Trainee List
+                </a>
+            </p>
+
+        </section>
+
+        <p>
+            <a href="#top" aria-label="Back to top">↑</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 Trainee Management System</p>
+    </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>All Trainees - Trainee Management System</title>
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body id="top">
+    <!-- First focusable element -->
+    <a href="#main" class="skip-link"> Skip to main content </a>
+
+    <header>
+      <h1>Trainee Management System</h1>
+
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="trainees.html" aria-current="page">Trainees</a>
+        <a href="trainee-create.html">Create Trainee</a>
+      </nav>
+    </header>
+
+    <hr />
+
+    <main id="main">
+      <!-- Reusable card -->
+      <div class="card">
+        <h2>All Trainees</h2>
+        <p>View and manage all registered trainees.</p>
+      </div>
+
+      <!-- Add New Trainee -->
+      <p>
+        <a href="trainee-create.html"> + Add New Trainee </a>
+      </p>
+
+      <!-- Gradebook table wrapper -->
+      <div class="table-wrapper">
+        <table>
+          <caption>
+            Trainee Gradebook
+          </caption>
+
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Batch</th>
+              <th scope="col">Score</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Alice Johnson</td>
+              <td>alice@example.com</td>
+              <td>Batch A</td>
+              <td>85</td>
+              <td>
+                <a
+                  href="trainee-detail.html?id=1"
+                  aria-label="View Alice Johnson details"
+                  >View</a
+                >
+                |
+                <a href="trainee-edit.html?id=1" aria-label="Edit Alice Johnson"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+
+            <tr>
+              <td>2</td>
+              <td>Bob Smith</td>
+              <td>bob@example.com</td>
+              <td>Batch A</td>
+              <td>90</td>
+              <td>
+                <a
+                  href="trainee-detail.html?id=2"
+                  aria-label="View Bob Smith details"
+                  >View</a
+                >
+                |
+                <a href="trainee-edit.html?id=2" aria-label="Edit Bob Smith"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+
+            <tr>
+              <td>3</td>
+              <td>Charlie Brown</td>
+              <td>charlie@example.com</td>
+              <td>Batch B</td>
+              <td>78</td>
+              <td>
+                <a
+                  href="trainee-detail.html?id=3"
+                  aria-label="View Charlie Brown details"
+                  >View</a
+                >
+                |
+                <a href="trainee-edit.html?id=3" aria-label="Edit Charlie Brown"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+
+            <tr>
+              <td>4</td>
+              <td>David Wilson</td>
+              <td>david@example.com</td>
+              <td>Batch B</td>
+              <td>88</td>
+              <td>
+                <a
+                  href="trainee-detail.html?id=4"
+                  aria-label="View David Wilson details"
+                  >View</a
+                >
+                |
+                <a href="trainee-edit.html?id=4" aria-label="Edit David Wilson"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+
+            <tr>
+              <td>5</td>
+              <td>Emma Davis</td>
+              <td>emma@example.com</td>
+              <td>Batch A</td>
+              <td>84</td>
+              <td>
+                <a
+                  href="trainee-detail.html?id=5"
+                  aria-label="View Emma Davis details"
+                  >View</a
+                >
+                |
+                <a href="trainee-edit.html?id=5" aria-label="Edit Emma Davis"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <th colspan="4" scope="row">Average Score</th>
+              <td>85</td>
+              <td>5 Trainees</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Assignment 4: Margin collapsing -->
+
+      <section>
+        <h2>Margin Collapsing Demonstration</h2>
+
+        <div class="margin-box-one">First Element - margin-bottom: 30px</div>
+
+        <div class="margin-box-two">Second Element - margin-top: 20px</div>
+      </section>
+
+      <!-- Back to top -->
+
+      <p>
+        <a href="#top" aria-label="Back to top">↑</a>
+      </p>
+    </main>
+
+    <hr />
+
+    <footer>
+      <p>&copy; 2026 Trainee Management System</p>
+    </footer>
+  </body>
+</html>

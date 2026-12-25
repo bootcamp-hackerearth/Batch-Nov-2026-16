@@ -1,0 +1,523 @@
+
+/* =====================================================
+   ASSIGNMENT 4: COMPLETE CSS RESET
+   ===================================================== */
+
+/* Universal box sizing */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Remove default margin and padding */
+
+* {
+    margin: 0;
+    padding: 0;
+}
+
+/* Body typography defaults */
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #000000;
+    background-color: #ffffff;
+    margin: 20px;
+}
+
+/* Heading defaults */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-weight: bold;
+    line-height: 1.2;
+    margin-bottom: 15px;
+}
+
+/* List defaults */
+
+ul,
+ol {
+    list-style-position: inside;
+}
+
+/* Image defaults */
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+/* Table reset */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+th,
+td {
+    padding: 10px;
+    text-align: left;
+    border: 1px solid #000000;
+}
+
+/* Form defaults */
+
+input,
+button,
+textarea,
+select {
+    font: inherit;
+}
+
+
+/* =====================================================
+   ASSIGNMENT 1: THE CASCADE
+   ===================================================== */
+
+
+/* TASK 1: SPECIFICITY TEST */
+
+/*
+PREDICTION BEFORE TESTING:
+
+The ID selector (#special) will win because
+ID specificity is higher than class and element
+specificity.
+
+Expected winning color: RED
+*/
+
+/* Element selector */
+
+p {
+    color: blue;
+}
+
+/* Class selector */
+
+.highlight {
+    color: green;
+}
+
+/* ID selector */
+
+#special {
+    color: red;
+}
+
+
+/* TASK 2: REVERSE THE RULE ORDER */
+
+/*
+The ID selector should STILL win because
+specificity is more important than source order
+when selector specificities are different.
+*/
+
+/* ID selector */
+
+#special {
+    color: red;
+}
+
+/* Class selector */
+
+.highlight {
+    color: green;
+}
+
+/* Element selector */
+
+p {
+    color: blue;
+}
+
+/*
+CONFIRMATION:
+
+The text remains RED.
+
+Even though the element selector comes last,
+the ID selector wins because it has higher
+specificity.
+*/
+
+
+/* TASK 3: SOURCE ORDER TEST */
+
+/*
+Both selectors have equal specificity:
+
+.first  = 0-1-0
+.second = 0-1-0
+
+Therefore, the rule appearing LAST wins.
+*/
+
+/* First ordering */
+
+.first {
+    color: purple;
+}
+
+.second {
+    color: orange;
+}
+
+/*
+EXPECTED RESULT: ORANGE
+
+The .second rule comes after .first,
+so orange wins.
+*/
+
+/*
+SECOND ORDERING TEST:
+
+Reverse these two rules and refresh the browser.
+Now purple should win.
+
+SECOND ORDERING OBSERVATION:
+Purple wins when .first comes last.
+*/
+
+
+/* =====================================================
+   ASSIGNMENT 2: SELECTING THE REAL PAGE
+   ===================================================== */
+
+
+/* TASK 1: TYPE SELECTOR - NAVIGATION */
+
+nav {
+    background-color: #222222;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+nav a {
+    color: #ffffff;
+    margin-right: 15px;
+    text-decoration: none;
+}
+
+
+/* CLASS SELECTORS - REUSABLE COMPONENTS */
+
+.card {
+    background-color: #f4f4f4;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    padding: 15px;
+    margin: 15px 0;
+}
+
+.table-card {
+    background-color: #ffffff;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+
+/* ID SELECTOR - MAIN CONTENT */
+
+/*
+#main is a genuine exception because this is
+one unique main content area on this page.
+
+An ID is appropriate for a unique page section.
+Reusable components should use classes.
+*/
+
+#main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+
+/* ATTRIBUTE SELECTOR */
+
+nav a[aria-current="page"] {
+    color: #ffcc00;
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+
+/* PSEUDO-CLASS: HOVER */
+
+a:hover {
+    color: #e65c00;
+    text-decoration: underline;
+}
+
+
+/* PSEUDO-CLASS: FOCUS-VISIBLE */
+
+/*
+Provides a visible keyboard focus indicator
+for interactive elements.
+*/
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #005fcc;
+    outline-offset: 4px;
+}
+
+
+/* SKIP LINK */
+
+.skip-link {
+    position: absolute;
+    top: -50px;
+    left: 10px;
+    background-color: #000000;
+    color: #ffffff;
+    padding: 10px;
+    z-index: 1000;
+}
+
+.skip-link:focus-visible {
+    top: 10px;
+}
+
+
+/* DESCENDANT SELECTOR */
+
+/*
+Matches all paragraphs inside main,
+including nested paragraphs.
+*/
+
+main p {
+    line-height: 1.6;
+    color: #333333;
+}
+
+
+/* CHILD SELECTOR */
+
+/*
+Matches only paragraphs that are direct children
+of main.
+
+main p = all descendant paragraphs.
+main > p = direct child paragraphs only.
+*/
+
+main > p {
+    font-weight: bold;
+}
+
+
+/* PSEUDO-ELEMENT SELECTOR */
+
+h2::after {
+    content: "";
+    display: block;
+    width: 60px;
+    height: 3px;
+    background-color: #005fcc;
+    margin-top: 8px;
+}
+
+
+/* =====================================================
+   ASSIGNMENT 3: THE BOX MODEL
+   ===================================================== */
+
+
+/* TASK 1: CONTENT-BOX DEMONSTRATION */
+
+/*
+Default box-sizing is content-box.
+
+Width = 300px
+Left + Right padding = 40px
+Left + Right border = 4px
+
+Actual rendered width:
+300 + 40 + 4 = 344px
+
+OBSERVATION BEFORE UNIVERSAL RESET:
+The element becomes 344px wide instead of 300px.
+*/
+
+.box-demo {
+    width: 300px;
+    padding: 20px;
+    border: 2px solid red;
+    background-color: lightblue;
+}
+
+
+/* TASK 2: BORDER-BOX FIX */
+
+/*
+Total rendered width = 300px.
+
+Padding and border are included inside
+the specified width.
+
+OBSERVATION:
+The element remains 300px wide.
+*/
+
+.box-demo-fixed {
+    width: 300px;
+    padding: 20px;
+    border: 2px solid green;
+    box-sizing: border-box;
+    background-color: lightgreen;
+}
+
+
+/* TASK 3: UNIVERSAL BOX-SIZING */
+
+/*
+The universal border-box rule is already
+applied at the beginning of this stylesheet.
+
+After applying it, .box-demo also becomes 300px.
+This is the expected final behaviour.
+*/
+
+
+/* =====================================================
+   ASSIGNMENT 4: THE REAL RESET
+   ===================================================== */
+
+
+/* TASK 1: RESET CONFIRMATION */
+
+/*
+The complete reset is applied at the top:
+
+1. Universal border-box.
+2. Default margin and padding removed.
+3. Body typography defaults.
+4. Image and list defaults.
+5. Table basics.
+6. Form typography defaults.
+
+The reset is shared by all linked HTML pages.
+*/
+
+
+/* TASK 2: MARGIN COLLAPSING DEMONSTRATION */
+
+.margin-box-one {
+    background-color: lightblue;
+    padding: 15px;
+    margin-bottom: 30px;
+}
+
+.margin-box-two {
+    background-color: lightgreen;
+    padding: 15px;
+    margin-top: 20px;
+}
+
+/*
+MARGIN COLLAPSING OBSERVATION:
+
+First element margin-bottom = 30px.
+Second element margin-top = 20px.
+
+Expected actual gap = 30px, NOT 50px.
+
+The larger vertical margin wins because
+these are adjacent normal block elements.
+
+Record the actual measured gap after testing.
+*/
+
+
+/* TASK 3: HORIZONTAL OVERFLOW */
+
+.table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/*
+The wrapper allows horizontal scrolling
+only when the table is wider than its container.
+
+If the table fits, no horizontal scrolling
+is necessary.
+*/
+
+.table-wrapper table {
+    min-width: 650px;
+}
+
+
+/* =====================================================
+   EXISTING TRAINEE MANAGEMENT SYSTEM STYLES
+   ===================================================== */
+
+
+/* Main heading */
+
+h1 {
+    color: #222222;
+    margin-bottom: 20px;
+}
+
+
+/* Section spacing */
+
+section {
+    margin-top: 25px;
+    margin-bottom: 25px;
+}
+
+
+/* Table heading */
+
+thead,
+tfoot {
+    background-color: #eeeeee;
+}
+
+
+/* Table row hover */
+
+tbody tr:hover {
+    background-color: #f2f7ff;
+}
+
+
+/* Footer */
+
+footer {
+    margin-top: 25px;
+    padding: 15px 0;
+    text-align: center;
+    border-top: 1px solid #cccccc;
+}
+
+
+/* =====================================================
+   END OF ASSIGNMENTS 1, 2, 3 AND 4
+   ===================================================== */

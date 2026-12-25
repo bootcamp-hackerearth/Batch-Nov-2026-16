@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 2 - Images | Trainee Management System</title>
+
+    <style>
+        /* Contrast ratio: black on white = 21:1 (WCAG AAA) */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 20px;
+            line-height: 1.6;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        a {
+            color: #0000ee;
+        }
+
+        a:focus,
+        button:focus {
+            outline: 3px solid #ff6600;
+            outline-offset: 3px;
+        }
+
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 10px;
+            background: #ffffff;
+            color: #000000;
+            padding: 10px;
+            border: 2px solid #000000;
+        }
+
+        .skip-link:focus {
+            left: 10px;
+            z-index: 1000;
+        }
+
+        nav a {
+            margin-right: 15px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- Skip link: first focusable element -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+        <p>Learning how to use images properly in HTML.</p>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html">Create Trainee</a>
+            <a href="about.html">About</a>
+        </nav>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Images and Accessibility</h2>
+
+        <!-- Image 1 with descriptive alt text -->
+        <h2>Mountain Landscape</h2>
+
+        <img
+            src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800"
+            alt="A wide green mountain landscape with a lake and cloudy sky in the background."
+            width="500"
+        >
+
+        <!--
+        Screen reader users learn that the image shows
+        green mountains, a lake and a cloudy sky.
+        -->
+
+        <br><br>
+
+        <!-- Image 2 inside figure and figcaption -->
+        <figure>
+
+            <img
+                src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=800"
+                alt="Sunlight shining through trees over a grassy field in the morning."
+                width="500"
+            >
+
+            <figcaption>
+                Morning sunlight creates a peaceful atmosphere
+                in this beautiful countryside landscape.
+            </figcaption>
+
+        </figure>
+
+        <!--
+        Screen reader users learn that sunlight is shining
+        through trees over a grassy field.
+        The caption adds context about the peaceful morning atmosphere.
+        -->
+
+        <hr>
+
+        <!-- Decorative image -->
+        <h2>Decorative Divider</h2>
+
+        <img
+            src="https://placehold.co/800x40/4CAF50/FFFFFF?text=Welcome"
+            alt=""
+            width="500"
+            height="40"
+        >
+
+        <!--
+        This image is purely decorative and does not provide
+        meaningful information. Therefore, alt="" is correct.
+        It tells screen readers to skip the image instead of
+        announcing unnecessary decorative content.
+        -->
+
+        <hr>
+
+        <!-- Responsive image using srcset -->
+        <h2>Responsive Image Example</h2>
+
+        <img
+            src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500"
+            srcset="
+                https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500 500w,
+                https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1000 1000w
+            "
+            sizes="(max-width: 600px) 100vw, 500px"
+            alt="A green mountain landscape with a lake and cloudy sky."
+            width="500"
+        >
+
+        <p>
+            The srcset attribute allows the browser to select
+            an appropriate image size depending on the screen.
+        </p>
+
+        <p>
+            <a href="#top" aria-label="Back to top">↑ Back to Top</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>Assignment 2 - Images, Described Properly</p>
+        <p>&copy; 2026 Trainee Management System. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

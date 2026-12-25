@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 1 - Real Navigation</title>
+
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        /* WCAG AA contrast ratio:
+           Black text on white background = 21:1 - PASS
+        */
+
+        .skip-link {
+            position: absolute;
+            top: -50px;
+            left: 10px;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 10px;
+            z-index: 1000;
+        }
+
+        .skip-link:focus {
+            top: 10px;
+        }
+
+        a:focus,
+        button:focus,
+        input:focus,
+        select:focus,
+        textarea:focus,
+        video:focus,
+        audio:focus {
+            outline: 3px solid #005fcc;
+            outline-offset: 3px;
+        }
+
+        nav a {
+            margin-right: 12px;
+        }
+    </style>
+</head>
+
+<body id="top">
+
+    <!-- First focusable element: Skip link -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header>
+        <h1>Trainee Management System</h1>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="trainees.html">Trainees</a>
+            <a href="trainee-create.html">Create Trainee</a>
+            <a href="about.html">About Us</a>
+            <a href="#contact">Contact</a>
+        </nav>
+
+        <h2>My HTML Navigation Assignment</h2>
+    </header>
+
+    <hr>
+
+    <main id="main">
+
+        <h2>Welcome to My Website</h2>
+
+        <p>
+            This website demonstrates different types of HTML links:
+            relative links, anchor links, mailto links and external links.
+        </p>
+
+        <h2>About This Assignment</h2>
+
+        <p>
+            I am learning how to navigate between web pages using HTML.
+        </p>
+
+        <p>
+            Click the About Us link above to open the second page.
+        </p>
+
+        <!-- External link opening in a new tab -->
+        <h2>Useful External Website</h2>
+
+        <p>
+            Visit
+            <a
+                href="https://www.google.com"
+                target="_blank"
+                rel="noopener noreferrer">
+                Google
+            </a>
+        </p>
+
+        <!--
+        rel="noopener noreferrer" protects against reverse tabnabbing.
+        It prevents the newly opened page from accessing or controlling
+        the original page through window.opener. noreferrer also prevents
+        sending referrer information to the external website.
+        -->
+
+        <br><br><br><br>
+
+        <!-- Anchor destination using id -->
+        <section id="contact">
+
+            <h2>Contact Section</h2>
+
+            <p>You have successfully reached the Contact Section!</p>
+
+            <!-- Mailto link -->
+            <p>
+                Email me:
+                <a href="mailto:student@example.com">
+                    Send Email
+                </a>
+            </p>
+
+            <a href="#top">Back to Top</a>
+
+        </section>
+
+        <p>
+            <a href="#top" aria-label="Back to top">↑</a>
+        </p>
+
+    </main>
+
+    <hr>
+
+    <footer>
+        <p>&copy; 2026 Trainee Management System</p>
+        <p>Assignment 1 - Real Navigation</p>
+    </footer>
+
+    <!-- Keyboard audit: Test with Tab and Shift + Tab. -->
+
+</body>
+
+</html>
