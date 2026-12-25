@@ -1,0 +1,46 @@
+/* Global CSS Variables */
+:root {
+    --primary-color: #1e3a5f;
+    --secondary-color: #64748b;
+    --background-color: #f5f7fa;
+    --text-color: #1e293b;
+    --white-color: #ffffff;
+    --border-color: #e2e8f0;
+}
+
+/* General Styling */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+/* Header */
+header {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    padding: 20px;
+}
+
+/* Navigation */
+nav {
+    background-color: var(--white-color);
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Main Content */
+main {
+    min-height: 75vh;
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+/* Footer */
+footer {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    text-align: center;
+    padding: 15px;
+}

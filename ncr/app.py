@@ -1,5 +1,4 @@
-from flask import Flask
-
+from flask import Flask, render_template
 from intake.ncr_routes import ncrs_bp
 from containment.containment_route import containment_bp
 from rca.rca_route import rca_bp
@@ -11,6 +10,11 @@ from lifecycle.ncr_closure_route import ncr_closure_bp
 from repeats.repeat_report_route import repeat_report_bp
 
 app = Flask(__name__)
+
+@app.route("/")
+def dashboard():
+    return render_template("dashboard.html")
+
 
 app.register_blueprint(
     ncrs_bp,
