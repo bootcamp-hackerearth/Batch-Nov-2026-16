@@ -1,0 +1,129 @@
+
+/* ==========================================
+   ASSIGNMENT 2: A DESIGN-TOKEN SYSTEM
+   ========================================== */
+
+
+/* PART 1: GLOBAL DESIGN TOKENS */
+
+:root {
+
+    /* COLOUR TOKENS */
+
+    --color-navy: #1e293b;
+    --color-blue: #2563eb;
+    --color-white: #ffffff;
+    --color-light: #f1f5f9;
+    --color-gray: #64748b;
+    --color-success: #16a34a;
+    --color-danger: #dc2626;
+
+    /* SPACING TOKENS */
+
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+}
+
+
+/* PART 2: USING DESIGN TOKENS */
+
+/* Global styling */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: var(--space-md);
+    background-color: var(--color-light);
+    color: var(--color-navy);
+    font-family: Arial, sans-serif;
+}
+
+/* Main container */
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--space-xl);
+    background-color: var(--color-white);
+}
+
+/* Heading */
+
+h1 {
+    color: var(--color-navy);
+    margin-bottom: var(--space-lg);
+}
+
+/* Paragraph */
+
+p {
+    color: var(--color-gray);
+    margin-bottom: var(--space-md);
+}
+
+/* Buttons */
+
+button {
+    padding: var(--space-sm) var(--space-lg);
+    background-color: var(--color-blue);
+    color: var(--color-white);
+    border: none;
+    border-radius: var(--space-xs);
+    cursor: pointer;
+}
+
+/* Success message */
+
+.success {
+    color: var(--color-success);
+    padding: var(--space-md);
+}
+
+/* Error message */
+
+.error {
+    color: var(--color-danger);
+    padding: var(--space-md);
+}
+
+/* Cards */
+
+.card {
+    background-color: var(--color-white);
+    padding: var(--space-lg);
+    margin-bottom: var(--space-lg);
+    border-radius: var(--space-sm);
+}
+
+
+/* PART 3: TOKEN CHANGE EXPERIMENT */
+
+/*
+BEFORE:
+--color-navy: #1e293b;
+
+Headings, body text and other navy elements
+appeared dark navy.
+
+
+AFTER:
+Change the token to:
+
+--color-navy: #7c3aed;
+
+OBSERVATION:
+All elements using var(--color-navy), including
+headings and body text, changed to purple together.
+
+No need to edit each individual CSS selector.
+
+CONCLUSION:
+CSS custom properties make design changes easier,
+faster and consistent across the entire project.
+*/

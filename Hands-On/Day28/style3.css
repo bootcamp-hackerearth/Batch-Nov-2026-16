@@ -1,0 +1,141 @@
+
+/* ==========================================
+   ASSIGNMENT 3: TYPOGRAPHY, END TO END
+   ========================================== */
+
+
+/* PART 1: ROOT FONT SIZE AND FONT STACK */
+
+:root {
+    /* Font stack with multiple fallbacks */
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+
+    /* Root font size */
+    font-size: 16px;
+
+    /* Typography scale */
+
+    --font-h1: 2.5rem;     /* 40px */
+    --font-h2: 2rem;       /* 32px */
+    --font-h3: 1.5rem;    /* 24px */
+    --font-body: 1rem;    /* 16px */
+    --font-small: 0.875rem; /* 14px */
+}
+
+
+/* PART 2: APPLY TYPOGRAPHY SCALE */
+
+/* Body typography */
+
+body {
+    font-family: inherit;
+    font-size: var(--font-body);
+    line-height: 1.5;
+    color: var(--color-navy, #1e293b);
+}
+
+/* Heading styles */
+
+h1 {
+    font-size: var(--font-h1);
+    line-height: 1.2;
+}
+
+h2 {
+    font-size: var(--font-h2);
+    line-height: 1.2;
+}
+
+h3 {
+    font-size: var(--font-h3);
+    line-height: 1.2;
+}
+
+/* Small text */
+
+small,
+.small-text {
+    font-size: var(--font-small);
+}
+
+
+/*
+WHY USE UNITLESS LINE-HEIGHT?
+
+Body uses line-height: 1.5.
+Headings use line-height: 1.2.
+
+Unitless line-height is calculated relative to
+the font size of each element.
+
+For example:
+16px body text × 1.5 = 24px line height.
+40px h1 text × 1.2 = 48px line height.
+
+When a child element has a different font size,
+the unitless value adjusts automatically.
+
+A fixed px value may be inherited without scaling
+appropriately for different font sizes.
+
+Therefore, unitless line-height improves
+readability and responsive typography.
+*/
+
+
+/* PART 3: TEXT TRUNCATION WITH ELLIPSIS */
+
+/* Example: Long trainee name or email in a table */
+
+.trainee-name {
+    display: block;
+    max-width: 180px;
+
+    /* Three-property ellipsis pattern */
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
+/*
+OBSERVATION:
+
+1. When the trainee name fits inside 180px,
+   the complete name is displayed.
+
+2. When the trainee name exceeds 180px,
+   the extra text is hidden.
+
+3. An ellipsis (...) appears at the end of
+   the visible text.
+
+CONCLUSION:
+
+The ellipsis appears only when the text
+overflows its available container width.
+*/
+
+
+/* Example table styling */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: var(--space-md, 16px);
+    text-align: left;
+}
+
+th {
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+td {
+    font-size: var(--font-body);
+}

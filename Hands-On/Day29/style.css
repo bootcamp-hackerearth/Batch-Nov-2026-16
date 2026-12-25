@@ -1,0 +1,416 @@
+
+/* ==========================================
+   DAY 28 DESIGN TOKENS
+   ========================================== */
+
+:root {
+    /* Spacing tokens */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-2xl: 48px;
+
+    /* Colour tokens */
+    --color-white: #ffffff;
+    --color-black: #000000;
+    --color-blue: #2563eb;
+    --color-blue-dark: #005fcc;
+    --color-navy: #1e293b;
+    --color-gray: #64748b;
+    --color-light: #f1f5f9;
+    --color-border: #cbd5e1;
+    --color-focus: #005fcc;
+}
+
+
+/* ==========================================
+   GENERAL STYLING
+   ========================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: var(--color-white);
+    color: var(--color-black);
+    margin: var(--space-lg);
+    line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--color-navy);
+}
+
+
+/* ==========================================
+   ACCESSIBILITY
+   ========================================== */
+
+.skip-link {
+    position: absolute;
+    top: -50px;
+    left: var(--space-md);
+    background-color: var(--color-black);
+    color: var(--color-white);
+    padding: var(--space-sm);
+    z-index: 1000;
+}
+
+.skip-link:focus {
+    top: var(--space-sm);
+}
+
+a:focus,
+button:focus {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+}
+
+
+/* ==========================================
+   ASSIGNMENT 1: FLEXBOX NAVBAR
+   ========================================== */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+}
+
+header h1 {
+    margin: 0;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+}
+
+nav a {
+    text-decoration: none;
+    color: var(--color-blue-dark);
+    font-weight: bold;
+}
+
+
+/* NAVIGATION BADGE */
+
+.nav-badge {
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--color-blue-dark);
+    color: var(--color-white);
+
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+
+/* ==========================================
+   ASSIGNMENT 4: CENTRED HERO SECTION
+   ========================================== */
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    padding: var(--space-2xl);
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-xl);
+
+    background-color: var(--color-light);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.hero h2 {
+    margin-top: 0;
+    margin-bottom: var(--space-sm);
+}
+
+.hero p {
+    color: var(--color-gray);
+    max-width: 600px;
+    margin-top: 0;
+}
+
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+}
+
+.hero-button {
+    display: inline-block;
+    padding: var(--space-sm) var(--space-lg);
+
+    background-color: var(--color-blue);
+    color: var(--color-white);
+
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.secondary-button {
+    background-color: var(--color-navy);
+}
+
+
+/* ==========================================
+   ASSIGNMENT 3: SIDEBAR + MAIN LAYOUT
+   ========================================== */
+
+.page-layout {
+    display: flex;
+    gap: var(--space-md);
+    width: 100%;
+    align-items: flex-start;
+}
+
+
+/* SIDEBAR */
+
+.sidebar {
+    flex: 0 0 220px;
+
+    padding: var(--space-lg);
+
+    background-color: var(--color-light);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.sidebar h3 {
+    margin-top: 0;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.sidebar li {
+    margin-bottom: var(--space-md);
+}
+
+.sidebar a {
+    text-decoration: none;
+    color: var(--color-blue);
+}
+
+
+/* MAIN CONTENT */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+
+    padding: var(--space-lg);
+
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.main-content h2:first-child {
+    margin-top: 0;
+}
+
+
+/* ==========================================
+   ASSIGNMENT 2: FLEXBOX CARD ROW
+   ========================================== */
+
+.card-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+
+    width: 100%;
+    margin-top: var(--space-lg);
+}
+
+.card {
+    flex: 1 1 220px;
+    min-width: 0;
+
+    padding: var(--space-lg);
+
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.card h3 {
+    margin-top: 0;
+    color: var(--color-navy);
+}
+
+.card p {
+    color: var(--color-gray);
+}
+
+.card a {
+    color: var(--color-blue);
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.card:hover {
+    border-color: var(--color-blue);
+}
+
+
+/* ==========================================
+   AVAILABLE FEATURES
+   ========================================== */
+
+.features {
+    margin-top: var(--space-xl);
+}
+
+.features li {
+    margin-bottom: var(--space-sm);
+}
+
+
+/* BACK TO TOP */
+
+.back-to-top {
+    display: inline-block;
+    margin-top: var(--space-lg);
+    color: var(--color-blue);
+    text-decoration: none;
+}
+
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+footer {
+    margin-top: var(--space-xl);
+    padding: var(--space-md);
+
+    text-align: center;
+    background-color: var(--color-light);
+    border-radius: 8px;
+}
+
+footer p {
+    margin: 0;
+    color: var(--color-gray);
+}
+
+
+/* ==========================================
+   FLEX ORDER EXPERIMENT FROM ASSIGNMENT 3
+   ========================================== */
+
+.page-layout.order-demo .sidebar {
+    order: 2;
+}
+
+.page-layout.order-demo .main-content {
+    order: 1;
+}
+
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+/* Mobile screens */
+
+@media (max-width: 600px) {
+
+    body {
+        margin: var(--space-sm);
+    }
+
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    nav {
+        width: 100%;
+    }
+
+    .hero {
+        padding: var(--space-lg);
+    }
+
+    .hero-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hero-button {
+        text-align: center;
+    }
+
+    .page-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .main-content {
+        width: 100%;
+    }
+
+    .card {
+        flex-basis: 100%;
+    }
+}
+
+
+/* ==========================================
+   OLD MARGIN-BASED APPROACH (NOT USED)
+   ========================================== */
+
+/*
+.card {
+    width: 220px;
+    margin-right: var(--space-md);
+}
+
+.card:last-child {
+    margin-right: 0;
+}
+
+The gap property is better because it manages
+spacing between flex items automatically.
+*/

@@ -1,0 +1,164 @@
+
+/* ==========================================
+   ASSIGNMENT 4: COLOUR AND BACKGROUNDS
+   ========================================== */
+
+
+/* PART 1: FINAL COLOUR PALETTE */
+
+:root {
+
+    /* HEX COLOURS */
+
+    --color-navy: #1e293b;
+    --color-blue: #2563eb;
+    --color-white: #ffffff;
+    --color-light: #f1f5f9;
+    --color-gray: #64748b;
+
+    /*
+    HEX is used for solid colours because it is
+    simple, readable and suitable for reusable
+    brand and interface colours.
+    */
+
+    /* RGBA COLOUR */
+
+    --color-overlay: rgba(30, 41, 59, 0.7);
+
+    /*
+    RGBA is used for semi-transparent overlays.
+    The alpha value 0.7 means 70% opacity.
+    It allows the background to remain partially visible.
+    */
+
+    /* HSL COLOUR */
+
+    --color-purple: hsl(260, 70%, 55%);
+
+    /*
+    HSL represents hue, saturation and lightness.
+    It makes it easier to adjust colour brightness
+    and saturation while maintaining the hue.
+    */
+}
+
+
+/* PART 2: LINEAR GRADIENT */
+
+/* Main hero section */
+
+.hero-section {
+    padding: var(--space-xl, 32px);
+    color: var(--color-white);
+
+    background: linear-gradient(
+        135deg,
+        var(--color-navy),
+        var(--color-blue)
+    );
+
+    border-radius: var(--space-md, 16px);
+}
+
+
+/* PART 3: RADIAL GRADIENT */
+
+/* Smaller highlight element */
+
+.highlight-box {
+    padding: var(--space-md, 16px);
+
+    background: radial-gradient(
+        circle,
+        var(--color-white),
+        var(--color-purple)
+    );
+
+    border-radius: var(--space-sm, 8px);
+}
+
+
+/* PART 4: CURRENTCOLOR */
+
+/* Button styling */
+
+.primary-button {
+    color: var(--color-white);
+    background-color: var(--color-blue);
+
+    border: 2px solid currentColor;
+
+    padding: var(--space-sm, 8px) var(--space-lg, 24px);
+
+    border-radius: var(--space-xs, 4px);
+    cursor: pointer;
+}
+
+/*
+CURRENTCOLOR EXPLANATION:
+
+currentColor automatically uses the element's
+current text colour.
+
+Here, the button text is white, so its border
+also becomes white.
+
+This saves us from repeating:
+border: 2px solid #ffffff;
+
+If the text colour changes, the border changes
+automatically as well.
+*/
+
+
+/* PART 5: OVERLAY EXAMPLE */
+
+.overlay-card {
+    padding: var(--space-lg, 24px);
+
+    background-color: var(--color-overlay);
+
+    color: var(--color-white);
+    border-radius: var(--space-sm, 8px);
+}
+
+
+/* GENERAL PAGE STYLING */
+
+body {
+    background-color: var(--color-light);
+    color: var(--color-navy);
+    font-family: inherit;
+}
+
+
+/* ==========================================
+   ASSIGNMENT 4: OBSERVATIONS
+   ========================================== */
+
+/*
+1. HEX:
+   Used for solid colours such as navy, blue,
+   white, light grey and grey.
+
+2. RGBA:
+   Used for a semi-transparent overlay.
+   Background content remains partially visible.
+
+3. HSL:
+   Used for purple because hue, saturation
+   and lightness can be adjusted independently.
+
+4. LINEAR GRADIENT:
+   The hero section displays a smooth transition
+   from navy to blue at a 135-degree angle.
+
+5. RADIAL GRADIENT:
+   The highlight box displays a circular colour
+   transition from white to purple.
+
+6. CURRENTCOLOR:
+   The button border automatically matches
+   its text colour without repeating a colour value.
+*/

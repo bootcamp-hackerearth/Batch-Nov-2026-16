@@ -1,0 +1,101 @@
+
+/* ==========================================
+   ASSIGNMENT 1: UNITS, PROVEN WITH A BUG
+   ========================================== */
+
+
+/* PART 1: Nested EM Surprise */
+
+/* Three levels of nested elements */
+
+.parent {
+    font-size: 1.5em;
+}
+
+.child {
+    font-size: 1.5em;
+}
+
+.grandchild {
+    font-size: 1.5em;
+}
+
+/*
+ACTUAL RESULT (assuming browser default font-size is 16px):
+
+Parent       = 16px × 1.5 = 24px
+Child        = 24px × 1.5 = 36px
+Grandchild   = 36px × 1.5 = 54px
+
+DevTools computed font-size of innermost element:
+54px
+
+The problem:
+EM multiplies the font size of its parent,
+causing the size to grow with every nesting level.
+*/
+
+
+/* PART 2: Fix using REM */
+
+/* All three levels now use the root font size */
+
+.parent {
+    font-size: 1.5rem;
+}
+
+.child {
+    font-size: 1.5rem;
+}
+
+.grandchild {
+    font-size: 1.5rem;
+}
+
+/*
+CORRECTED RESULT (assuming root font-size is 16px):
+
+Parent       = 1.5 × 16px = 24px
+Child        = 1.5 × 16px = 24px
+Grandchild   = 1.5 × 16px = 24px
+
+Corrected innermost font-size: 24px
+
+REM is relative to the root HTML element,
+so nesting does not multiply the font size.
+*/
+
+
+/* PART 3: Responsive Container and Heading */
+
+.container {
+    width: min(90%, 1200px);
+    margin: 0 auto;
+    padding: 20px;
+}
+
+h1 {
+    font-size: clamp(1.5rem, 4vw, 3rem);
+}
+
+/*
+OBSERVATIONS AT DIFFERENT VIEWPORT WIDTHS:
+(Assuming a 16px root font size)
+
+1. Mobile - 375px:
+   Heading = 24px (minimum size).
+   Container occupies 90% of available width.
+
+2. Tablet - 768px:
+   Heading = 30.72px (4vw).
+   Container occupies 90% of available width.
+
+3. Desktop - 1440px:
+   Heading = 48px (maximum size).
+   Container width is limited to 1200px.
+
+CONCLUSION:
+MIN() prevents the container from exceeding 1200px.
+CLAMP() keeps the heading responsive while maintaining
+minimum and maximum font-size limits.
+*/
