@@ -19,6 +19,12 @@ def dashboard():
 def ncr_form():
     return render_template("ncr_form.html")
 
+@app.route("/containment")
+def containment_page():
+    return render_template("containment.html")
+
+
+
 app.register_blueprint(
     ncrs_bp,
     url_prefix="/api/v1/ncrs"
