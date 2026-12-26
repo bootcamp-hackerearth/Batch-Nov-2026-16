@@ -15,6 +15,9 @@ app = Flask(__name__)
 def dashboard():
     return render_template("dashboard.html")
 
+@app.route("/ncrs/new")
+def ncr_form():
+    return render_template("ncr_form.html")
 
 app.register_blueprint(
     ncrs_bp,
