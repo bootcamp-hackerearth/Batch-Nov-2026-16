@@ -27,6 +27,10 @@ def containment_page():
 def rca_page():
     return render_template("rca.html")
 
+@app.route("/rca/approve")
+def rca_approval_page():
+    return render_template("rca_approval.html")
+
 app.register_blueprint(
     ncrs_bp,
     url_prefix="/api/v1/ncrs"
