@@ -1,0 +1,572 @@
+
+/* =================================
+   DAY 28 - DESIGN TOKENS
+================================= */
+
+:root {
+    /* Colours */
+    --color-navy: #1B3A6B;
+    --color-teal: #0F6E56;
+    --color-text: #374151;
+    --color-muted: #6B7280;
+    --color-border: #D1D5DB;
+    --color-bg: #F3F4F6;
+    --color-white: #FFFFFF;
+
+    /* Spacing */
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 2rem;
+    --space-xl: 4rem;
+
+    /* Typography */
+    --font-body: Arial, sans-serif;
+}
+
+
+/* =================================
+   GENERAL STYLING
+================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+
+/* =================================
+   1. MAIN PAGE GRID LAYOUT
+================================= */
+
+.page-layout {
+    min-height: 100vh;
+    display: grid;
+
+    /* Mobile-first: Single column */
+    grid-template-columns: 1fr;
+
+    grid-template-areas:
+        "header"
+        "content"
+        "sidebar"
+        "footer";
+
+    gap: var(--space-md);
+}
+
+
+/* =================================
+   2. NAMED GRID AREAS
+================================= */
+
+.header {
+    grid-area: header;
+    background: var(--color-navy);
+    color: var(--color-white);
+    padding: var(--space-lg);
+}
+
+.sidebar {
+    grid-area: sidebar;
+    background: var(--color-white);
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border);
+}
+
+.content {
+    grid-area: content;
+    padding: var(--space-lg);
+}
+
+.footer {
+    grid-area: footer;
+    background: var(--color-navy);
+    color: var(--color-white);
+    padding: var(--space-md);
+    text-align: center;
+}
+
+
+/* =================================
+   SIDEBAR NAVIGATION
+================================= */
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar li {
+    margin-bottom: var(--space-md);
+}
+
+.sidebar a {
+    text-decoration: none;
+    color: var(--color-teal);
+    font-weight: bold;
+}
+
+.sidebar a:hover {
+    color: var(--color-navy);
+}
+
+
+/* =================================
+   3. RESPONSIVE CARD GRID
+================================= */
+
+.card-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(220px, 1fr));
+
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}
+
+.card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: var(--space-lg);
+}
+
+.card h3 {
+    color: var(--color-navy);
+}
+
+.card .number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--color-teal);
+}
+
+
+/* =================================
+   DESKTOP PAGE LAYOUT
+================================= */
+
+
+/* =========================================
+   ASSIGNMENT 3 - RESPONSIVE DESIGN
+   Mobile-first approach
+========================================= */
+
+
+/* =========================================
+   BASE LAYOUT - MOBILE (375px)
+========================================= */
+
+.page-layout {
+    width: 100%;
+    min-height: 100vh;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-areas:
+        "header"
+        "content"
+        "sidebar"
+        "footer";
+
+    gap: var(--space-md);
+}
+
+/* Prevent grid children from forcing horizontal overflow */
+.header,
+.sidebar,
+.content,
+.footer {
+    min-width: 0;
+}
+
+/* Keep heading readable on smaller screens */
+.header h1 {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    overflow-wrap: break-word;
+}
+
+/* Mobile content spacing */
+.content {
+    padding: var(--space-md);
+}
+
+/* Cards automatically adjust without media queries */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-md);
+}
+
+/* =========================================
+   TABLET - 768px
+========================================= */
+
+@media (min-width: 768px) {
+
+    .page-layout {
+        grid-template-columns: 220px minmax(0, 1fr);
+
+        grid-template-areas:
+            "header header"
+            "sidebar content"
+            "footer footer";
+    }
+
+    .header {
+        grid-column: 1 / -1;
+    }
+
+    .sidebar {
+        padding: var(--space-md);
+    }
+
+    .content {
+        padding: var(--space-lg);
+    }
+
+    /*
+       Responsive test note:
+       Check whether the sidebar and content become
+       cramped at 768px. Adjust the sidebar width
+       if the content becomes difficult to read.
+    */
+}
+
+
+/* =========================================
+   DESKTOP - 1024px
+========================================= */
+
+@media (min-width: 1024px) {
+
+    .page-layout {
+        grid-template-columns: 260px minmax(0, 1fr);
+
+        grid-template-areas:
+            "header header"
+            "sidebar content"
+            "footer footer";
+    }
+
+    .sidebar {
+        padding: var(--space-lg);
+    }
+
+    .content {
+        padding: var(--space-xl);
+    }
+
+    /*
+       Responsive test note:
+       Check card spacing and content width at 1024px.
+       Adjust the layout if cards appear too cramped.
+    */
+}
+
+
+/* =========================================
+   LARGE DESKTOP - 1280px
+========================================= */
+
+@media (min-width: 1280px) {
+
+    .page-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+    }
+
+    .header,
+    .content,
+    .sidebar,
+    .footer {
+        padding: var(--space-lg);
+    }
+
+}
+
+
+
+
+/* =================================
+   ASSIGNMENT 2 - POSITIONING
+================================= */
+
+
+/* 1. STICKY HEADER */
+
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    align-self: start;
+}
+
+
+/* 2. FIXED FLOATING ACTION BUTTON */
+
+.floating-btn {
+    position: fixed;
+    bottom: var(--space-lg);
+    right: var(--space-lg);
+
+    background: var(--color-teal);
+    color: var(--color-white);
+
+    border: none;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+
+    font-size: 1.8rem;
+    cursor: pointer;
+
+    z-index: 500;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.floating-btn:hover {
+    background: var(--color-navy);
+}
+
+
+/* 3. MODAL OVERLAY */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.6);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 1000;
+    padding: var(--space-md);
+}
+
+/* Hide modal until it is opened */
+.modal-overlay[hidden] {
+    display: none;
+}
+
+
+/* MODAL CONTENT BOX */
+
+.modal-content {
+    position: relative;
+
+    /* Higher than the overlay's own stacking level */
+    z-index: 1001;
+
+    background: var(--color-white);
+    padding: var(--space-xl);
+    border-radius: 10px;
+
+    width: 100%;
+    max-width: 450px;
+
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content h2 {
+    color: var(--color-navy);
+}
+
+.modal-close {
+    background: var(--color-navy);
+    color: var(--color-white);
+
+    border: none;
+    padding: var(--space-sm) var(--space-lg);
+
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: var(--space-md);
+}
+
+.modal-close:hover {
+    background: var(--color-teal);
+}
+
+
+/* =========================================
+   ASSIGNMENT 4 - FORM STYLING
+========================================= */
+
+.form-section {
+    background: var(--color-white);
+    padding: var(--space-lg);
+    margin-top: var(--space-xl);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+}
+
+.form-section h2 {
+    color: var(--color-navy);
+    margin-bottom: var(--space-sm);
+}
+
+.ncr-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-width: 0;
+}
+
+/* Labels */
+
+.form-group label {
+    color: var(--color-text);
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+/* Input, Select and Textarea */
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--color-text);
+
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+/* Keyboard focus visibility */
+
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.form-group textarea:focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 3px;
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 2px rgba(15, 110, 86, 0.12);
+}
+
+
+/* =========================================
+   ASSIGNMENT 4 - BUTTON AND LINK TRANSITIONS
+========================================= */
+
+/* All buttons */
+
+button {
+    cursor: pointer;
+
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* Submit button */
+
+.submit-btn {
+    grid-column: 1 / -1;
+
+    background: var(--color-navy);
+    color: var(--color-white);
+
+    border: 1px solid var(--color-navy);
+    border-radius: 5px;
+
+    padding: var(--space-md) var(--space-lg);
+    font-weight: bold;
+}
+
+.submit-btn:hover {
+    background: var(--color-teal);
+    border-color: var(--color-teal);
+}
+
+/* Navigation and other links */
+
+a {
+    transition: color 0.2s ease,
+                background-color 0.2s ease;
+}
+
+a:hover {
+    color: var(--color-navy);
+}
+
+/* Keyboard focus for buttons and links */
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 3px;
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    button,
+    a,
+    input,
+    select,
+    textarea {
+        transition: none;
+    }
+}
+
+/* =========================================
+   FLEXBOX NAVIGATION
+========================================= */
+
+.sidebar ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+
+    list-style: none;
+    padding: 0;
+    margin: var(--space-md) 0;
+}
+
+.sidebar li {
+    margin-bottom: 0;
+}
+
+.sidebar a {
+    display: block;
+    padding: var(--space-sm);
+    text-decoration: none;
+    color: var(--color-teal);
+    border-radius: 5px;
+}
+
+.sidebar a:hover {
+    background: var(--color-bg);
+}

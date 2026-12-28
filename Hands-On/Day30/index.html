@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NCR & CAPA Management</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <div class="page-layout">
+      <!-- Header -->
+      <header class="header">
+        <h1>NCR & CAPA Management</h1>
+        <p>Quality Management Dashboard</p>
+      </header>
+
+      <!-- Sidebar Navigation -->
+      <nav class="sidebar">
+        <h2>Navigation</h2>
+        <ul>
+          <li><a href="#">Dashboard</a></li>
+          <li><a href="#">Non-Conformance</a></li>
+          <li><a href="#">CAPA</a></li>
+          <li><a href="#">Reports</a></li>
+        </ul>
+      </nav>
+
+      <!-- Main Content -->
+      <main class="content">
+        <h2>Dashboard Overview</h2>
+        <p>Monitor your quality management activities.</p>
+
+        <!-- Card Grid -->
+        <section class="card-grid">
+          <article class="card">
+            <h3>Total NCRs</h3>
+            <p class="number">120</p>
+            <p>All reported non-conformances</p>
+          </article>
+
+          <article class="card">
+            <h3>Open NCRs</h3>
+            <p class="number">35</p>
+            <p>Currently under investigation</p>
+          </article>
+
+          <article class="card">
+            <h3>Active CAPAs</h3>
+            <p class="number">18</p>
+            <p>Corrective actions in progress</p>
+          </article>
+
+          <article class="card">
+            <h3>Closed Cases</h3>
+            <p class="number">67</p>
+            <p>Successfully completed cases</p>
+          </article>
+        </section>
+
+<!-- NCR Form -->
+<section class="form-section">
+
+    <h2>Create Non-Conformance Report</h2>
+    <p>Enter the details of a new non-conformance.</p>
+
+    <form class="ncr-form">
+
+        <div class="form-group">
+            <label for="ncrId">NCR ID</label>
+            <input
+                type="text"
+                id="ncrId"
+                name="ncrId"
+                placeholder="Enter NCR ID"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="issueTitle">Issue Title</label>
+            <input
+                type="text"
+                id="issueTitle"
+                name="issueTitle"
+                placeholder="Enter issue title"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="priority">Priority</label>
+            <select id="priority" name="priority" required>
+                <option value="">Select priority</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea
+                id="description"
+                name="description"
+                rows="4"
+                placeholder="Describe the issue..."
+                required
+            ></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">
+            Submit NCR
+        </button>
+
+    </form>
+
+</section>
+
+      </main>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <p>&copy; 2026 NCR & CAPA Management. All rights reserved.</p>
+      </footer>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button class="floating-btn" id="openModal" aria-label="Open quick action">
+      +
+    </button>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay" id="myModal" hidden>
+      <div class="modal-content">
+        <h2>Quick Action</h2>
+
+        <p>
+          Welcome to NCR & CAPA Management! This is your quick action modal.
+        </p>
+
+        <button class="modal-close" id="closeModal">Close</button>
+      </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+      const openModal = document.getElementById("openModal");
+      const closeModal = document.getElementById("closeModal");
+      const modal = document.getElementById("myModal");
+
+      // Open modal
+      openModal.addEventListener("click", function () {
+        modal.hidden = false;
+      });
+
+      // Close modal
+      closeModal.addEventListener("click", function () {
+        modal.hidden = true;
+      });
+
+      // Close when clicking outside modal
+      modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+          modal.hidden = true;
+        }
+      });
+
+      // Close using Escape key
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          modal.hidden = true;
+        }
+      });
+    </script>
+  </body>
+</html>
