@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Create CAPA | NCR & CAPA Management{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4 mb-5">
+
+    <h2>Create CAPA</h2>
+
+    <p class="text-muted">
+        Create corrective or preventive actions for an NCR.
+    </p>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+
+            <form id="capaForm">
+
+                <!-- NCR ID -->
+                <div class="mb-3">
+                    <label for="capa_ncr_id" class="form-label">
+                        NCR ID
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="capa_ncr_id"
+                        placeholder="Enter NCR ID"
+                        required
+                    >
+                </div>
+
+                <!-- CAPA Type -->
+                <div class="mb-3">
+                    <label for="capa_type" class="form-label">
+                        CAPA Type
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="capa_type"
+                        required
+                    >
+                        <option value="">Select CAPA Type</option>
+                        <option value="corrective">Corrective</option>
+                        <option value="preventive">Preventive</option>
+                    </select>
+                </div>
+
+                <!-- Action Description -->
+                <div class="mb-3">
+                    <label for="capa_action" class="form-label">
+                        Action Description
+                    </label>
+
+                    <textarea
+                        class="form-control"
+                        id="capa_action"
+                        rows="3"
+                        placeholder="Describe the corrective or preventive action"
+                        required
+                    ></textarea>
+                </div>
+
+                <!-- Owner -->
+                <div class="mb-3">
+                    <label for="capa_owner" class="form-label">
+                        Action Owner
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="capa_owner"
+                        placeholder="Enter responsible person's name"
+                        required
+                    >
+                </div>
+
+                <!-- Due Date -->
+                <div class="mb-3">
+                    <label for="capa_due_date" class="form-label">
+                        Due Date
+                    </label>
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="capa_due_date"
+                        required
+                    >
+                </div>
+
+                <!-- Submit -->
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="capaBtn"
+                >
+                    Create CAPA
+                </button>
+
+            </form>
+
+            <!-- Status Message -->
+            <div
+                id="capaMessage"
+                class="mt-3"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/capa.js') }}"></script>
+
+{% endblock %}

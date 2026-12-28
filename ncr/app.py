@@ -31,6 +31,10 @@ def rca_page():
 def rca_approval_page():
     return render_template("rca_approval.html")
 
+@app.route("/capa")
+def capa_page():
+    return render_template("capa.html")
+
 app.register_blueprint(
     ncrs_bp,
     url_prefix="/api/v1/ncrs"
