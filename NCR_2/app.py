@@ -47,6 +47,10 @@ def create_app(test_config=None):
     app.register_blueprint(closure_bp, url_prefix="/api/v1")
     app.register_blueprint(repeat_bp, url_prefix="/api/v1")
 
+    @app.route("/")
+    def home():
+        return app.send_static_file("index.html")
+
     return app
 
 
