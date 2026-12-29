@@ -1,3 +1,4 @@
+from datetime import datetime
 from unittest.mock import patch
 from uuid import UUID
 import pytest
@@ -110,4 +111,23 @@ def test_list_items(items, intake_db):
     response = create_app("ncr_db_test").test_client().get("/api/v1/items")
     assert response.status_code == 200 and response.json == items
     assert "FROM item_master ORDER BY item_id" in cursor.execute.call_args.args[0]
+    connection.commit.assert_not_called()
+
+@pytest.mark.parametrize("empty", [True, False])
+def test_list_ncrs(empty, intake_db):
+    connection, cursor = intake_db
+    report = {
+        "ncr_id": "62f294de482446398b45c69322cbc345", "source": "incoming",
+        "item_id": "ITM-1006", "description": "Shaft out of tolerance",
+        "severity": "critical", "status": "open", "detected_by": "INS001",
+        "detected_at": datetime(2026, 12, 28, 10, 45),
+    }
+    cursor.fetchall.return_value = [] if empty else [report.copy()]
+    response = create_app("ncr_db_test").test_client().get("/api/v1/ncrs")
+
+    assert response.status_code == 200
+    expected = dict(report, ncr_id="62f294de-4824-4639-8b45-c69322cbc345",
+                    detected_at="2026-12-28T10:45:00Z")
+    assert response.json == ([] if empty else [expected])
+    assert "ORDER BY detected_at DESC, ncr_id DESC" in cursor.execute.call_args.args[0]
     connection.commit.assert_not_called()
