@@ -8,6 +8,8 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="../css/style.css">
     <script src="../ncr.js" defer></script>
+    <script src="../report-list.js" defer></script>
+    <script src="../containment/dialog.js" defer></script>
     <script src="reports.js" defer></script>
 </head>
 <body class="ncr-page">
@@ -33,13 +35,13 @@
                 </svg>
                 NCR
             </a>
-            <a class="nav-link" href="../index.html#containment">
+            <a class="nav-link" href="../containment/index.html">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
                 </svg>
                 Containment
             </a>
-            <a class="nav-link" href="../index.html#rca">
+            <a class="nav-link" href="../rca/index.html">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10" cy="10" r="7"/>
                     <path d="m15 15 6 6"/>
@@ -127,50 +129,7 @@
                 </template>
             </section>
 
-            <dialog id="containment-dialog" class="ncr-panel" aria-labelledby="containment-title">
-                <form id="containment-form">
-                    <fieldset>
-                        <div class="ncr-heading">
-                            <h2 id="containment-title">Record containment</h2>
-                            <button type="button" class="close-dialog" aria-label="Close">&times;</button>
-                        </div>
-                        <div class="containment-summary">
-                            <strong id="containment-item"></strong>
-                            <span id="containment-severity" class="report-severity"></span>
-                            <div id="containment-defect"></div>
-                            <div class="form-note">NCR ID <span id="containment-id"></span></div>
-                        </div>
-                        <div class="ncr-fields">
-                            <div class="wide">
-                                <label for="action">Containment action</label>
-                                <textarea id="action" class="form-control" name="action" rows="3" required
-                                          placeholder="Describe how the defect was contained." autofocus></textarea>
-                            </div>
-                            <div class="wide">
-                                <label for="owner">Owner</label>
-                                <select id="owner" class="form-select" name="owner" data-user-select required>
-                                    <option value="">Select owner</option>
-                                </select>
-                            </div>
-                            <div class="wide">
-                                <label for="actor_id">Recorded by</label>
-                                <select id="actor_id" class="form-select" name="actor_id" data-user-select required>
-                                    <option value="">Select user</option>
-                                </select>
-                            </div>
-                        </div>
-                        <label class="lot-hold">
-                            <input type="checkbox" id="lot_hold" name="lot_hold">
-                            <span id="hold-label">Place lot on hold</span>
-                        </label>
-                        <p id="containment-error" class="form-error" role="alert"></p>
-                        <div class="ncr-actions">
-                            <button type="button" class="btn btn-outline-secondary">Cancel</button>
-                            <button type="submit" class="btn btn-primary">Record containment</button>
-                        </div>
-                    </fieldset>
-                </form>
-            </dialog>
+            <dialog id="containment-dialog" class="ncr-panel" aria-labelledby="containment-title"></dialog>
         </div>
     </main>
 

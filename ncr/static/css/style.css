@@ -78,8 +78,6 @@ body {
 
 body:has(#notifications:target) a[href="#notifications"],
 .sidebar .nav-link[aria-current="page"],
-body:has(#containment:target) a[href="#containment"],
-body:has(#rca:target) a[href="#rca"],
 body:has(#capa:target) a[href="#capa"],
 body:has(#effectiveness:target) a[href="#effectiveness"],
 body:has(#audit:target) a[href="#audit"] {
@@ -536,7 +534,31 @@ footer {
 
 .report-status[data-status="open"] { background: #fff3e0; color: #8a4f00; }
 .report-status[data-status="investigating"] { background: #f2edff; color: #6841ab; }
-.report-status[data-status="closed"] { background: #e5f6ee; color: #126544; }
+.report-status[data-status="closed"],
+.report-status[data-status="on-time"] { background: #e5f6ee; color: #126544; }
+.report-status[data-status="overdue"],
+.report-status[data-status="late"] { background: #fff0f0; color: #b42318; }
+
+.history-page #report-list {
+    --report-columns: minmax(0, 1fr) 7rem 9rem 8rem 1.25rem;
+}
+
+.report-owner {
+    overflow-wrap: anywhere;
+}
+
+.recorded-action {
+    flex-basis: 100%;
+    padding-top: 0.375rem;
+}
+
+.recorded-action strong {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: pre-wrap;
+}
 
 @container (max-width: 50rem) {
     .report-labels {
@@ -561,11 +583,21 @@ footer {
         justify-self: end;
     }
 
-    .report-row time {
+    .report-row time:not(.deadline), .pending-page .hold-status {
         grid-column: 3 / 5;
+        grid-row: 2;
         text-align: right;
         white-space: nowrap;
         font-size: 0.8125rem;
+    }
+
+    .pending-page .hold-status::before {
+        content: "Lot hold ";
+        color: var(--muted);
+    }
+
+    .history-page .report-owner {
+        max-width: 7rem;
     }
 
     .report-meta {
@@ -574,6 +606,21 @@ footer {
 }
 
 @container (max-width: 33rem) {
+    .history-label {
+        display: none;
+    }
+
+    .ncr-tabs[aria-label="Containment"] {
+        gap: 0.5rem;
+    }
+
+    .ncr-tabs[aria-label="Containment"] a {
+        flex: 1;
+        text-align: center;
+        text-wrap: balance;
+        align-content: center;
+    }
+
     .report-row {
         grid-template-columns: minmax(0, 1fr);
         gap: 0;
@@ -587,13 +634,22 @@ footer {
 }
 
 @container (max-width: 21rem) {
-    .report-row time {
+    .ncr-heading {
+        column-gap: 0.5rem;
+    }
+
+    .ncr-heading #refresh {
+        padding-inline: 0.5rem;
+    }
+
+    .report-row time:not(.deadline), .pending-page .hold-status {
         grid-column: 1 / -1;
+        grid-row: 3;
         text-align: left;
     }
 }
 
-#containment-dialog {
+dialog.ncr-panel {
     box-sizing: border-box;
     width: min(32rem, 100% - 2rem);
     max-height: calc(100dvh - 2rem);
@@ -603,11 +659,11 @@ footer {
     overscroll-behavior: contain;
 }
 
-#containment-dialog::backdrop {
+dialog.ncr-panel::backdrop {
     background: #11183080;
 }
 
-body:has(#containment-dialog[open]) {
+body:has(dialog.ncr-panel[open]) {
     overflow: hidden;
 }
 
@@ -632,7 +688,7 @@ body:has(#containment-dialog[open]) {
     margin-left: 0.75rem;
 }
 
-#containment-defect {
+#containment-defect, .rca-context {
     margin: 0.25rem 0;
     max-height: 5rem;
     overflow: auto;
@@ -747,6 +803,60 @@ body:has(#containment-dialog[open]) {
     margin-bottom: 0.375rem;
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+#rca-dialog {
+    width: min(43rem, 100% - 2rem);
+    container-type: inline-size;
+}
+
+@container (min-width: 34rem) {
+    #rca-form .ncr-fields {
+        grid-template-columns: 1fr 1.25fr 1.6fr;
+    }
+}
+
+#rca-form .ncr-actions {
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+#cause-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+#add-cause, .cause-row button {
+    border: 0;
+    padding: 0.25rem 0;
+    background: transparent;
+    color: var(--accent);
+    font: 600 0.8125rem/1.5 system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.cause-row, .cause-row label {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.cause-row {
+    margin-top: 0.5rem;
+}
+
+.cause-row label {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    white-space: nowrap;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.cause-row input {
+    min-width: 0;
 }
 
 .ncr-fields :is(input, select, textarea) {

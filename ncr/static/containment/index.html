@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pending Containment | NCR &amp; CAPA</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../report-list.js" defer></script>
+    <script src="../ncr.js" defer></script>
+    <script src="dialog.js" defer></script>
+    <script src="containment.js" defer></script>
+</head>
+<body class="ncr-page pending-page">
+    <header class="sidebar">
+        <a class="brand" href="../index.html" aria-label="NCR and CAPA overview">
+            <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M6 2h13l8 8v18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="white" stroke="none"/>
+                <path d="M19 2v8h8" fill="#91b6ff" stroke="none"/>
+                <path d="M10 15h11M10 20h11M10 25h6" stroke="#315cda"/>
+            </svg>
+            NCR &amp; CAPA
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-link" href="../index.html#notifications">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/>
+                </svg>
+                Notifications
+            </a>
+            <a class="nav-link" href="../ncr-details/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
+                </svg>
+                NCR
+            </a>
+            <a class="nav-link" href="../containment/index.html" aria-current="page">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
+                </svg>
+                Containment
+            </a>
+            <a class="nav-link" href="../rca/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7"/>
+                    <path d="m15 15 6 6"/>
+                </svg>
+                Root Cause Analysis
+            </a>
+            <a class="nav-link" href="../index.html#capa">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="2" width="8" height="4" rx="1"/>
+                    <path d="M8 4H4v18h16V4h-4M8 11h8M8 16h5"/>
+                </svg>
+                CAPA
+            </a>
+            <a class="nav-link" href="../index.html#effectiveness">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="5"/>
+                    <circle cx="12" cy="12" r="1"/>
+                </svg>
+                Effectiveness check
+            </a>
+            <a class="nav-link" href="../index.html#audit">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/>
+                </svg>
+                Audit log
+            </a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-bar">Non-conformance &amp; CAPA management</div>
+        <div class="content">
+            <nav class="ncr-tabs" aria-label="Containment">
+                <a href="../containment-history/index.html">Containments</a>
+                <a href="../containment/index.html" aria-current="page">Pending Containment</a>
+            </nav>
+
+            <section class="ncr-panel" aria-labelledby="reports-title">
+                <div class="ncr-heading">
+                    <h1 id="reports-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
+                        </svg>
+                        Pending NCRs <span id="report-count"></span>
+                    </h1>
+                    <button type="button" class="btn btn-sm" id="refresh" disabled>Refresh</button>
+                </div>
+                <p id="report-notice" role="status"></p>
+                <p id="list-message" class="form-note" role="status">Loading containment records…</p>
+                <div id="report-list" hidden>
+                    <div class="report-grid report-labels" aria-hidden="true">
+                        <span>Item and defect</span>
+                        <span>Severity</span>
+                        <span>Due in</span>
+                        <span>Lot hold</span>
+                        <span class="action-label">Action</span>
+                    </div>
+                    <div id="report-rows"></div>
+                </div>
+                <template id="report-template">
+                    <div class="report-row">
+                        <details>
+                            <summary class="report-grid">
+                                <span class="report-info">
+                                    <strong class="report-item"></strong>
+                                    <span class="report-source"></span>
+                                    <span class="report-defect"></span>
+                                </span>
+                                <span class="report-severity"></span>
+                                <time class="report-status deadline"></time>
+                                <span class="hold-status"></span>
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </summary>
+                            <div class="report-meta">
+                                <span>NCR ID <strong class="report-id"></strong></span>
+                                <span>Deadline <strong class="deadline-at"></strong></span>
+                                <span>Detected by <strong class="report-author"></strong></span>
+                            </div>
+                        </details>
+                        <button type="button" class="contain-button" aria-haspopup="dialog">Contain</button>
+                    </div>
+                </template>
+            </section>
+
+            <dialog id="containment-dialog" class="ncr-panel" aria-labelledby="containment-title"></dialog>
+        </div>
+    </main>
+
+    <footer>Manufacturing Quality Management &middot; MFG-CP-04</footer>
+</body>
+</html>

@@ -9,11 +9,13 @@ const demoUsers = {
     AUD001: "Auditor"
 };
 
-for (const select of document.querySelectorAll("[data-user-select]")) {
+function populateUserSelect(select) {
     for (const [id, name] of Object.entries(demoUsers)) {
         select.add(new Option(`${id} · ${name}`, id));
     }
 }
+
+document.querySelectorAll("[data-user-select]").forEach(populateUserSelect);
 
 async function postNcrData(url, data) {
     const response = await fetch(url, {
