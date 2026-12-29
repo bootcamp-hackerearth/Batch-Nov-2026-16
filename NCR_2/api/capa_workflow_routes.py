@@ -107,6 +107,10 @@ def record_effectiveness(capa_id):
         }), 409
 
     today = datetime.now(timezone.utc).date()
+    if capa.effectiveness_check_due is None:
+        return jsonify({
+            "error": "Effectiveness check date is not scheduled"
+    }), 409
 
     if today < capa.effectiveness_check_due:
         return jsonify({

@@ -88,7 +88,7 @@ def create_capa(ncr_id):
         owner=data["owner"],
         due_date=due_date,
         status="open",
-        effectiveness_check_due=due_date
+        effectiveness_check_due=None
     )
 
     try:
@@ -110,5 +110,8 @@ def create_capa(ncr_id):
         "type": capa.type,
         "status": capa.status,
         "due_date": capa.due_date.isoformat(),
-        "effectiveness_check_due": capa.effectiveness_check_due.isoformat()
+        "effectiveness_check_due": (
+    capa.effectiveness_check_due.isoformat()
+    if capa.effectiveness_check_due else None
+)
     }), 201

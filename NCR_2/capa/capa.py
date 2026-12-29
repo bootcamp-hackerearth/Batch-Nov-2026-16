@@ -35,7 +35,7 @@ class CAPA(db.Model):
 
     effectiveness_check_due = db.Column(
         db.Date,
-        nullable=False
+        nullable=True
     )
 
     effectiveness_result = db.Column(
