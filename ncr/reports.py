@@ -2,6 +2,19 @@ from uuid import UUID
 from ncr.config import connect_db
 from ncr.containment.hold import containment_due
 
+def list_ncrs(db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        cursor.execute("""
+            SELECT ncr_id, item_id, source, description, severity, status, detected_by, detected_at
+            FROM ncr ORDER BY detected_at DESC, ncr_id DESC
+        """)
+        reports = cursor.fetchall()
+
+    for report in reports:
+        report["ncr_id"] = str(UUID(report["ncr_id"]))
+        report["detected_at"] = report["detected_at"].isoformat() + "Z"
+    return reports
+
 def ncr_count(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         cursor.execute("SELECT COUNT(*) AS total FROM ncr")
