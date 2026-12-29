@@ -51,6 +51,10 @@ def create_app(test_config=None):
     def home():
         return app.send_static_file("index.html")
 
+    @app.route("/ncrs")
+    def ncr_page():
+        return app.send_static_file("ncrs.html")
+
     return app
 
 
