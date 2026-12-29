@@ -1,3 +1,4 @@
+import json
 from uuid import UUID
 from ncr.config import connect_db
 from ncr.containment.hold import containment_due
@@ -14,6 +15,78 @@ def list_ncrs(db_name):
         report["ncr_id"] = str(UUID(report["ncr_id"]))
         report["detected_at"] = report["detected_at"].isoformat() + "Z"
     return reports
+
+def containment_report(db_name, view):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        if view == "pending":
+            # Only automatic holds have a containment record before completion.
+            cursor.execute("""
+                SELECT n.ncr_id, n.item_id, n.source, n.description, n.severity, n.detected_at,
+                       n.detected_by, c.due_at, c.lot_hold
+                FROM ncr n LEFT JOIN containment c ON c.ncr_id = n.ncr_id
+                WHERE n.status = 'open' AND c.done_at IS NULL
+            """)
+        else:
+            # The transition records who submitted the action, independently of its owner.
+            cursor.execute("""
+                SELECT n.ncr_id, n.item_id, n.source, n.description, c.action, c.owner,
+                       c.due_at, c.done_at, c.lot_hold, t.actor AS recorded_by,
+                       (n.status = 'contained' AND r.ncr_id IS NULL) AS can_add_rca
+                FROM containment c JOIN ncr n ON n.ncr_id = c.ncr_id
+                LEFT JOIN rca r ON r.ncr_id = n.ncr_id
+                LEFT JOIN transition_log t ON t.entity = 'ncr' AND t.entity_id = n.ncr_id
+                    AND t.to_status = 'contained' AND t.at = c.done_at
+                WHERE c.done_at IS NOT NULL
+                ORDER BY c.done_at DESC, c.containment_id DESC
+            """)
+        rows = cursor.fetchall()
+
+    for row in rows:
+        row["ncr_id"] = str(UUID(row["ncr_id"]))
+        row["lot_hold"] = bool(row["lot_hold"])
+        if view == "pending":
+            detected = row.pop("detected_at")
+            row["due_at"] = row["due_at"] or containment_due(row["severity"], detected)
+        else:
+            row["can_add_rca"] = bool(row["can_add_rca"])
+            row["late"] = row["done_at"] > row["due_at"]
+            row["done_at"] = row["done_at"].isoformat() + "Z"
+        row["due_at"] = row["due_at"].isoformat(timespec="microseconds") + "Z"
+
+    if view == "pending":
+        rows.sort(key=lambda row: (row["due_at"], row["severity"] != "critical", row["ncr_id"]))
+    return rows
+
+def rca_report(db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        # A contained NCR without an analysis belongs in the Pending RCA queue.
+        cursor.execute("""
+            SELECT n.ncr_id, n.item_id, n.source, n.description, n.severity, n.detected_by,
+                   n.repeat_flag, c.action, c.owner, c.done_at,
+                   r.method, r.problem_statement, r.cause_chain, r.root_cause_category,
+                   r.created_by, r.created_at, r.status AS rca_status, r.approved_by, r.approved_at
+            FROM ncr n
+            LEFT JOIN containment c ON c.ncr_id = n.ncr_id
+            LEFT JOIN rca r ON r.ncr_id = n.ncr_id
+            WHERE r.ncr_id IS NOT NULL OR (n.status = 'contained' AND c.done_at IS NOT NULL)
+            ORDER BY COALESCE(r.created_at, c.done_at) DESC, n.ncr_id DESC
+        """)
+        reports = cursor.fetchall()
+        cursor.execute("""
+            SELECT user_id, name FROM users
+            WHERE is_active = TRUE AND `role` = 'quality_engineer' ORDER BY user_id
+        """)
+        approvers = cursor.fetchall()
+
+    for row in reports:
+        row["ncr_id"] = str(UUID(row["ncr_id"]))
+        row["repeat_flag"] = bool(row["repeat_flag"])
+        if row["cause_chain"] is not None:
+            row["cause_chain"] = json.loads(row["cause_chain"])
+        for key in ("done_at", "created_at", "approved_at"):
+            if row[key] is not None:
+                row[key] = row[key].isoformat() + "Z"
+    return {"reports": reports, "approvers": approvers}
 
 def ncr_count(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:

@@ -12,7 +12,7 @@ from ncr.items import list_items
 from ncr.lifecycle.transitions import close_ncr
 from ncr.notifications import get_notifications
 from ncr.repeats.detect import repeat_report
-from ncr.reports import list_ncrs, ncr_count, overdue_report
+from ncr.reports import containment_report, list_ncrs, ncr_count, overdue_report, rca_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
@@ -100,6 +100,17 @@ def post_close(ncr_id):
 @ncr_bp.get("/reports/ncr-count")
 def get_ncr_count():
     return ncr_count(current_app.config["DB_NAME"]), 200
+
+@ncr_bp.get("/reports/containment")
+def get_containment_report():
+    view = request.args.get("view", "pending")
+    if view not in ("pending", "history"):
+        return {"error": "Choose pending or history.", "code": "INVALID_VIEW"}, 400
+    return containment_report(current_app.config["DB_NAME"], view), 200
+
+@ncr_bp.get("/reports/rca")
+def get_rca_report():
+    return rca_report(current_app.config["DB_NAME"]), 200
 
 @ncr_bp.get("/reports/repeats")
 def get_repeats():
