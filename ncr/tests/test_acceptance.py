@@ -218,12 +218,60 @@ def test_t08_audit_trail(client):
     row = query(client, "SELECT closing_note, closed_by, closed_at FROM ncr WHERE ncr_id = %s", UUID(ncr).hex)[0]
     assert row["closing_note"] == CLOSE["closing_note"] and row["closed_by"] == "QM001" and row["closed_at"]
 
+def can_add_rca(client, ncr):
+    response = client.get(API + "/reports/containment?view=history")
+    assert response.status_code == 200
+    row, = [row for row in response.json if row["ncr_id"] == ncr]
+    return row["can_add_rca"]
+
+def rca_rows(client, ncr):
+    response = client.get(API + "/reports/rca")
+    assert response.status_code == 200
+    return [row for row in response.json["reports"] if row["ncr_id"] == ncr]
+
+def test_rca_report(client):
+    ncr = create(client, severity="critical")
+    assert rca_rows(client, ncr) == []
+    assert contain(client, ncr).status_code == 200
+    row, = rca_rows(client, ncr)
+    assert row["rca_status"] is None and row["cause_chain"] is None
+    assert row["severity"] == "critical" and row["detected_by"] == "INS001"
+    assert row["owner"] == OWNER and row["action"] == "Isolate lot" and row["done_at"].endswith("Z")
+    result = client.get(API + "/reports/rca").json
+    engineers = {user["user_id"] for user in result["approvers"]}
+    assert {"QE001", "QE002"} <= engineers
+    assert not engineers.intersection({"INS001", MANAGER, OWNER})
+
+    assert client.post(f"{API}/ncrs/{ncr}/rca", json=RCA).status_code == 201
+    row, = rca_rows(client, ncr)
+    assert row["rca_status"] == "pending" and row["approved_at"] is None
+    assert row["created_by"] == ENGINEER and row["created_at"].endswith("Z")
+    for field in ("method", "root_cause_category", "problem_statement", "cause_chain"):
+        assert row[field] == RCA[field]
+    assert isinstance(row["repeat_flag"], bool)
+    assert approve(client, ncr).status_code == 200
+    row, = rca_rows(client, ncr)
+    assert row["rca_status"] == "approved" and row["approved_by"] == "QE002"
+    assert row["approved_at"].endswith("Z")
+
+def test_add_rca_from_containment_history(client):
+    ncr = create(client)
+    assert contain(client, ncr).status_code == 200
+    assert can_add_rca(client, ncr) is True
+    assert client.post(f"{API}/ncrs/{ncr}/rca", json=RCA).status_code == 201
+    assert can_add_rca(client, ncr) is False
+    assert client.post(f"{API}/ncrs/{ncr}/rca", json=RCA).status_code == 409
+    assert approve(client, ncr).status_code == 200
+    assert can_add_rca(client, ncr) is False
+
 def test_rework_after_failed_verification(client):
     ncr, capa = due_action(client)
     assert verify(client, capa, actor="DO002").status_code == 403
     assert verify(client, capa, "not_effective").json == {"status": "in_progress"}
     row = query(client, "SELECT status, approved_at, approved_by FROM rca WHERE ncr_id = %s", UUID(ncr).hex)[0]
     assert row == {"status": "needs_revision", "approved_at": None, "approved_by": None}
+    assert rca_rows(client, ncr)[0]["rca_status"] == "needs_revision"
+    assert can_add_rca(client, ncr) is False
     assert approve(client, ncr).status_code == 409
     assert add_action(client, ncr).status_code == 422
     assert implement(client, capa, now()).status_code == 409
@@ -231,6 +279,7 @@ def test_rework_after_failed_verification(client):
     revised = dict(RCA, root_cause_category="method")
     response = client.post(f"{API}/ncrs/{ncr}/rca", json=revised)
     assert response.status_code == 201
+    assert rca_rows(client, ncr)[0]["rca_status"] == "pending"
     assert approve(client, ncr).json == {"status": "capa_open"}
     assert implement(client, capa, now()).status_code == 200
     row = query(client, """SELECT status, effectiveness_result, verified_by, verified_at
@@ -263,6 +312,7 @@ def test_late_containment_is_saved(client):
     query(client, "UPDATE ncr SET detected_at = %s WHERE ncr_id = %s", now() - timedelta(days=4), UUID(ncr).hex)
     result = contain(client, ncr)
     assert result.status_code == 422 and result.json == {"status": "contained", "late": True}
+    assert can_add_rca(client, ncr) is True
     rows = client.get(API + "/reports/overdue").json["late_containment"]
     assert any(row["ncr_id"] == ncr and row["completed"] for row in rows)
 

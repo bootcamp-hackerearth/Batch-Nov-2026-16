@@ -78,3 +78,58 @@ def test_containment_blocked(containment_data, ncr, code):
     assert response.status_code == code
     assert cursor.execute.call_count == (1 if ncr is None else 3)
     connection.commit.assert_not_called()
+
+
+@pytest.fixture
+def containment_reports():
+    with patch("mysql.connector.connect") as connect:
+        connection = connect.return_value.__enter__.return_value
+        cursor = connection.cursor.return_value.__enter__.return_value
+        yield create_app("ncr_db_test").test_client(), cursor
+        connection.commit.assert_not_called()
+
+
+def test_pending_deadlines_and_automatic_hold(containment_reports):
+    client, cursor = containment_reports
+    detected = datetime(2026, 1, 1)
+    major, critical = uuid4(), uuid4()
+    cursor.fetchall.return_value = [
+        {"ncr_id": major.hex, "severity": "major", "detected_at": detected,
+         "lot_hold": None, "due_at": None},
+        {"ncr_id": critical.hex, "severity": "critical", "detected_at": detected,
+         "lot_hold": 1, "due_at": detected + timedelta(hours=24)},
+    ]
+    response = client.get("/api/v1/reports/containment?view=pending")
+    assert response.status_code == 200
+    assert [row["ncr_id"] for row in response.json] == [str(critical), str(major)]
+    assert response.json[0]["lot_hold"] is True
+    assert response.json[1]["lot_hold"] is False
+    assert response.json[1]["due_at"] == "2026-01-04T00:00:00.000000Z"
+    assert "n.status = 'open'" in cursor.execute.call_args.args[0]
+
+
+@pytest.mark.parametrize("offset, late", [(0, False), (1, True)])
+@pytest.mark.parametrize("eligible", [True, False])
+def test_containment_history(containment_reports, offset, late, eligible):
+    client, cursor = containment_reports
+    due = datetime(2026, 1, 2)
+    cursor.fetchall.return_value = [{
+        "ncr_id": uuid4().hex, "owner": "DO001", "recorded_by": "QE001",
+        "due_at": due, "done_at": due + timedelta(microseconds=offset),
+        "lot_hold": 0, "action": "Isolate batch", "can_add_rca": int(eligible),
+    }]
+    response = client.get("/api/v1/reports/containment?view=history")
+    assert response.status_code == 200
+    row = response.json[0]
+    assert row["late"] is late
+    assert row["can_add_rca"] is eligible
+    assert row["owner"] == "DO001" and row["recorded_by"] == "QE001"
+    assert row["done_at"].endswith("Z")
+    assert "c.done_at IS NOT NULL" in cursor.execute.call_args.args[0]
+
+
+def test_invalid_containment_view(containment_reports):
+    client, cursor = containment_reports
+    response = client.get("/api/v1/reports/containment?view=invalid")
+    assert response.status_code == 400
+    cursor.execute.assert_not_called()
