@@ -3,11 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Raise NCR | NCR &amp; CAPA</title>
+    <title>Raise an NCR | NCR &amp; CAPA</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="../css/style.css">
+    <script src="../ncr.js" defer></script>
     <script src="items.js" defer></script>
+    <script src="create.js" defer></script>
 </head>
 <body class="ncr-page">
     <header class="sidebar">
@@ -26,7 +28,7 @@
                 </svg>
                 Notifications
             </a>
-            <a class="nav-link" href="index.html" aria-current="page">
+            <a class="nav-link" href="../ncr-details/index.html" aria-current="page">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
                 </svg>
@@ -72,20 +74,23 @@
     <main>
         <div class="page-bar">Non-conformance &amp; CAPA management</div>
         <div class="content">
-            <h1 id="page-title">Raise NCR</h1>
+            <nav class="ncr-tabs" aria-label="NCR">
+                <a href="../ncr-details/index.html">NCR Reports</a>
+                <a href="../create-ncr/index.html" aria-current="page">Raise an NCR</a>
+            </nav>
 
-            <form class="ncr-panel">
-                <fieldset aria-labelledby="page-title">
+            <form class="ncr-panel" aria-labelledby="raise-title">
+                <fieldset>
                     <div class="ncr-heading">
-                        <h2 id="report-title">
+                        <h1 id="raise-title">
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
                             </svg>
                             Report details
-                        </h2>
+                        </h1>
                         <p class="form-note"><span class="required">*</span> Required fields</p>
                     </div>
-                    <div class="ncr-fields report-fields" role="group" aria-labelledby="report-title">
+                    <div class="ncr-fields report-fields" role="group" aria-label="Report details">
                         <div>
                             <label for="source">Source <span class="required">*</span></label>
                             <select class="form-select" id="source" name="source" required aria-describedby="identifier-note">
@@ -108,15 +113,8 @@
                         </div>
                         <div class="reporter">
                             <label for="detected_by">Detected by <span class="required">*</span></label>
-                            <select class="form-select" id="detected_by" name="detected_by" required>
+                            <select class="form-select" id="detected_by" name="detected_by" data-user-select required>
                                 <option value="">Select reporter</option>
-                                <option value="INS001">INS001 · Inspector</option>
-                                <option value="QE001">QE001 · Quality Engineer 1</option>
-                                <option value="QE002">QE002 · Quality Engineer 2</option>
-                                <option value="QM001">QM001 · Quality Manager</option>
-                                <option value="DO001">DO001 · Department Owner 1</option>
-                                <option value="DO002">DO002 · Department Owner 2</option>
-                                <option value="AUD001">AUD001 · Auditor</option>
                             </select>
                         </div>
                         <div class="wide">
@@ -170,9 +168,10 @@
                             For final inspection, enter a lot ID, a serial number, or both.
                         </p>
                     </div>
+                    <p id="create-error" class="form-error" role="alert"></p>
                     <div class="ncr-actions">
-                        <a class="btn btn-outline-secondary" href="../index.html">Cancel</a>
-                        <button type="button" class="btn btn-primary">Raise NCR</button>
+                        <a class="btn btn-outline-secondary" href="../ncr-details/index.html">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Raise NCR</button>
                     </div>
                 </fieldset>
             </form>
