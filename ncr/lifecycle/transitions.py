@@ -28,10 +28,13 @@ def get_ncr_for_update(cursor, ncr_id):
     return ncr
 
 def change_status(cursor, ncr, new_status, actor, closing_note=None):
-    validate_transition(ncr["status"], new_status)
-
-    if new_status == "closed":
+    # Open and already closed NCRs are state conflicts. For work in progress,
+    # report the specific authorization or prerequisite failure before the state check.
+    if new_status == "closed" and ncr["status"] not in ("open", "closed"):
         actor = verify_closure(cursor, ncr, actor, closing_note)
+
+    validate_transition(ncr["status"], new_status)
+    if new_status == "closed":
         cursor.execute("""
             UPDATE ncr SET closing_note = %s, closed_by = %s, closed_at = %s WHERE ncr_id = %s
         """, (closing_note.strip(), actor, ncr["recorded_at"], ncr["ncr_id"]))
@@ -54,6 +57,5 @@ def log_capa_transition(cursor, capa, new_status, actor):
 def close_ncr(ncr_id, actor, note, db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         ncr = get_ncr_for_update(cursor, ncr_id)
-        # Check the transition first so an open NCR always returns 409 without a log entry.
         change_status(cursor, ncr, "closed", actor, note)
         connection.commit()

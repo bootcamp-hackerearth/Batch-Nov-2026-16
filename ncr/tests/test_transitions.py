@@ -36,10 +36,12 @@ def test_open_to_closed():
 
 def test_closure_requires_note():
     cursor = Mock()
+    cursor.fetchone.return_value = {"user_id": "QM001", "role": "quality_manager"}
     ncr = {"status": "verifying"}
 
     with pytest.raises(AppError) as error:
-        change_status(cursor, ncr, "closed", "qa-1")
+        change_status(cursor, ncr, "closed", "QM001")
 
     assert error.value.status_code == 422
-    cursor.execute.assert_not_called()
+    assert error.value.code == "CLOSING_NOTE_REQUIRED"
+    cursor.execute.assert_called_once()

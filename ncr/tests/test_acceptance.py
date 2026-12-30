@@ -116,6 +116,31 @@ def test_t02_capa_before_rca(client):
     assert response.json["code"] == "RCA_NOT_APPROVED"
     assert query(client, "SELECT capa_id FROM capa WHERE ncr_id = %s", UUID(ncr).hex) == []
 
+def test_close_before_verification(client):
+    ncr = create(client)
+    url = f"{API}/ncrs/{ncr}/close"
+
+    def rejected(expected_status, expected_code, actor=MANAGER):
+        response = client.post(url, json=dict(CLOSE, actor_id=actor))
+        assert response.status_code == expected_status
+        assert response.json["code"] == expected_code
+
+    rejected(409, "INVALID_TRANSITION", OWNER)
+    assert contain(client, ncr).status_code == 200
+    rejected(403, "ACTOR_DENIED", OWNER)
+    rejected(422, "RCA_NOT_APPROVED")
+    assert client.post(f"{API}/ncrs/{ncr}/rca", json=RCA).status_code == 201
+    rejected(422, "RCA_NOT_APPROVED")
+    assert approve(client, ncr).status_code == 200
+    rejected(422, "CAPA_REQUIRED")
+    assert add_action(client, ncr).status_code == 201
+    rejected(403, "ACTOR_DENIED", OWNER)
+    rejected(422, "CAPA_UNVERIFIED")
+    stored = query(client, "SELECT status, closed_at, closing_note FROM ncr WHERE ncr_id = %s", UUID(ncr).hex)
+    assert stored == [{"status": "capa_open", "closed_at": None, "closing_note": None}]
+    assert not query(client, "SELECT id FROM transition_log WHERE entity_id = %s AND to_status = 'closed'", UUID(ncr).hex)
+
+
 def test_t03_close_blocked(client):
     ncr, first = open_action(client)
     second = add_action(client, ncr).json["capa_id"]
