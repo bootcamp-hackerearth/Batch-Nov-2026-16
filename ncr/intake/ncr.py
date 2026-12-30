@@ -62,9 +62,12 @@ def validate_quantity(value):
     except InvalidOperation:
         return "quantity must be numeric."
     # DECIMAL(12,3) allows nine digits before the decimal point.
-    if not quantity.is_finite() or not -1_000_000_000 < quantity < 1_000_000_000:
+    if not quantity.is_finite() or quantity >= 1_000_000_000:
         return "quantity is outside the allowed range for DECIMAL(12,3)."
     
+    if quantity <= 0:
+        return "quantity must be greater than zero."
+
     if quantity != round(quantity, 3):
         return "quantity must have at most three decimal places."
     

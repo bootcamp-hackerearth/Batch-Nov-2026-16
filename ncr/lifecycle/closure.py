@@ -2,11 +2,11 @@ from ncr.exceptions import ClosureError
 from ncr.users import require_user
 
 def verify_closure(cursor, ncr, actor, note):
+    manager = require_user(cursor, actor, "quality_manager")
     if not isinstance(note, str) or not note.strip():
         raise ClosureError("A closing note is required.", "CLOSING_NOTE_REQUIRED")
     
     ncr_id = ncr["ncr_id"]
-    manager = require_user(cursor, actor, "quality_manager")
 
     cursor.execute("SELECT done_at FROM containment WHERE ncr_id = %s LIMIT 1 FOR UPDATE", (ncr_id,))
     containment = cursor.fetchone()

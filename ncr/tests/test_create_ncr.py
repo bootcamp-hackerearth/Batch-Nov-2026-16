@@ -131,3 +131,19 @@ def test_list_ncrs(empty, intake_db):
     assert response.json == ([] if empty else [expected])
     assert "ORDER BY detected_at DESC, ncr_id DESC" in cursor.execute.call_args.args[0]
     connection.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("quantity", [-5, 0, "-0.001", "0.000"])
+def test_reject_nonpositive_quantity(ncr_data, quantity):
+    ncr_data.update(quantity=quantity, serial_no="SN-5")
+    with patch("mysql.connector.connect") as connect:
+        response = create_app().test_client().post("/api/v1/ncrs", json=ncr_data)
+    assert response.status_code == 422
+    assert response.json == {"code": "INVALID_NCR", "error": "quantity must be greater than zero."}
+    connect.assert_not_called()
+
+
+@pytest.mark.parametrize("quantity", [0.001, 999999999.999])
+def test_quantity_boundaries(ncr_data, quantity):
+    ncr_data.update(quantity=quantity, serial_no="SN-5")
+    assert validate_ncr(ncr_data) is None
