@@ -85,6 +85,7 @@ class CAPA(Base):
     effectiveness_check_due = mapped_column(Date(), Computed("DATE(implemented_at) + INTERVAL 90 DAY"), nullable=True)
     effectiveness_result = mapped_column(Enum("effective", "not_effective"), nullable=True)
     evidence_ref = mapped_column(Text(), nullable=True)
+    implementation_evidence_ref = mapped_column(Text(), nullable=True)
     verified_by = mapped_column(Text(), nullable=True)
     verified_at = mapped_column(DATETIME(fsp=6), nullable=True)
 

@@ -130,7 +130,8 @@ def implement_capa(capa_id, data, db_name):
         actor = require_user(cursor, data.get("actor_id"))
         cursor.execute("""
             UPDATE capa SET status = 'implemented', implemented_at = %s,
-                evidence_ref = %s, effectiveness_result = NULL, verified_by = NULL, verified_at = NULL
+                evidence_ref = %s, implementation_evidence_ref = NULL,
+                effectiveness_result = NULL, verified_by = NULL, verified_at = NULL
             WHERE capa_id = %s
         """, (implemented_at, evidence, capa_id))
         log_capa_transition(cursor, capa, "implemented", actor)

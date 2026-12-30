@@ -28,7 +28,8 @@ def record_effectiveness(capa_id, data, db_name):
         
         status = "verified" if result == "effective" else "in_progress"
         cursor.execute("""
-            UPDATE capa SET status = %s, effectiveness_result = %s, evidence_ref = %s,
+            UPDATE capa SET status = %s, effectiveness_result = %s,
+                implementation_evidence_ref = evidence_ref, evidence_ref = %s,
                 verified_by = %s, verified_at = %s
             WHERE capa_id = %s
         """, (status, result, evidence, actor, capa["recorded_at"], capa_id))
