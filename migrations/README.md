@@ -1,33 +1,34 @@
-# Flask database migrations
+# Sprint 3 database migrations
 
-Run these commands from `Batch-Nov-2026-16` with the project virtual environment active.
-Flask-Migrate is already initialized. Use `--app ncr.app` to load the application.
-Both application factories read MySQL settings from the existing `ncr/.env`.
-Keep `migrations/` and its revision history in Git. Keep `ncr/.env` private.
+Run commands from the repository root with the virtual environment active. The application factory uses `DB_NAME` and the test factory uses `TEST_DB_NAME` from `ncr/.env`. See the [setup instructions](../README.md#run-locally) for database configuration.
 
-```sh
-python -m pip install -r requirements.txt
-flask --app ncr.app db heads
-flask --app ncr.app db current
-flask --app ncr.app:create_test_app db current
-```
+## Apply existing revisions
 
-The default target is `DB_NAME`. The test factory requires a separate
-`TEST_DB_NAME` ending in `_test`. Both databases use the same revisions.
-
-Generate the initial revision once, against an empty database. Running
-`ncr.setup_db` or the acceptance suite first would create tables and hide
-them from the schema comparison.
+The initial revision is checked in. Use `db upgrade` on a new installation and after pulling schema changes. Seed users and items after the tables exist.
 
 ```sh
-flask --app ncr.app db migrate -m "Initial database schema"
+python -m flask --app ncr.app db heads
+python -m flask --app ncr.app:create_test_app db upgrade
+python -m ncr.setup_db --test
+python -m flask --app ncr.app db upgrade
+python -m ncr.setup_db
 ```
 
-Review the revision in `migrations/versions` and include the audit triggers
-from `ncr/audit/log.py`. Flask-Migrate cannot infer them from model metadata.
-Apply the reviewed revision to the empty test database first, then the application database.
+Check the installed revision on each database.
 
 ```sh
-flask --app ncr.app:create_test_app db upgrade
-flask --app ncr.app db upgrade
+python -m flask --app ncr.app:create_test_app db current
+python -m flask --app ncr.app db current
 ```
+
+## Add a schema change
+
+Start with a development database at the current head. Update the models in `ncr/models.py`, generate a revision and review the upgrade and downgrade operations.
+
+```sh
+python -m flask --app ncr.app db migrate -m "Describe the schema change"
+python -m flask --app ncr.app:create_test_app db upgrade
+python -m pytest -q ncr/tests
+```
+
+Flask-Migrate cannot infer MySQL trigger changes. Include those explicitly in the revision and verify the append-only audit tests. Commit the reviewed migration with the model change. Keep `ncr/.env` private.
