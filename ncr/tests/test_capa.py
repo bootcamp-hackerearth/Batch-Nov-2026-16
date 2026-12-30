@@ -206,3 +206,36 @@ def test_invalid_implementation(implementation_data, field, value):
     assert response.status_code == 422
     assert field in response.json["error"]
     connect.assert_not_called()
+
+
+def test_empty_capa_report(capa_db):
+    connection, cursor = capa_db
+    cursor.fetchall.side_effect = [[], [], []]
+    response = create_app("ncr_db_test").test_client().get("/api/v1/reports/capa")
+    assert response.status_code == 200
+    assert response.json == {"reports": [], "users": []}
+    connection.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("status, days", [("open", -1), ("in_progress", 0), ("implemented", None)])
+def test_capa_report_deadlines(capa_db, status, days):
+    connection, cursor = capa_db
+    ncr, capa = uuid4(), uuid4()
+    cursor.fetchall.side_effect = [
+        [{"ncr_id": ncr.hex, "ncr_status": "capa_open", "rca_status": "approved",
+          "approved_at": datetime(2026, 1, 1, 23, 59), "cause_chain": '["Valve"]',
+          "repeat_flag": 0, "done_at": None, "created_at": None}],
+        [{"user_id": "DO001", "name": "Owner"}],
+        [{"ncr_id": ncr.hex, "capa_id": capa.hex, "status": status, "today": date(2026, 1, 2),
+          "due_date": date(2026, 1, 1 if days == -1 else 2), "implemented_at": None,
+          "effectiveness_check_due": None, "verified_at": None}],
+    ]
+    response = create_app("ncr_db_test").test_client().get("/api/v1/reports/capa")
+    report, = response.json["reports"]
+    assert report["due_limits"] == {"corrective": "2026-01-31", "preventive": "2026-03-02"}
+    assert report["ncr_id"] == str(ncr) and report["can_add_capa"]
+    action, = report["capas"]
+    assert action["capa_id"] == str(capa) and action["days_left"] == days
+    assert action["can_implement"] is (days is not None)
+    assert action["can_check_effectiveness"] is False
+    connection.commit.assert_not_called()

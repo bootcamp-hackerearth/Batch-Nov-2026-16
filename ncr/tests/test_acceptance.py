@@ -289,13 +289,55 @@ def test_add_rca_from_containment_history(client):
     assert approve(client, ncr).status_code == 200
     assert can_add_rca(client, ncr) is False
 
+def capa_rows(client, ncr):
+    response = client.get(API + "/reports/capa")
+    assert response.status_code == 200
+    assert OWNER in {user["user_id"] for user in response.json["users"]}
+    return [row for row in response.json["reports"] if row["ncr_id"] == ncr]
+
+def test_capa_report_multiple_actions(client):
+    ncr = create(client)
+    investigate(client, ncr)
+    assert capa_rows(client, ncr) == []
+    assert approve(client, ncr).status_code == 200
+    row, = capa_rows(client, ncr)
+    assert row["can_add_capa"] and row["capas"] == []
+    assert rca_rows(client, ncr)[0]["can_add_capa"]
+    first = add_action(client, ncr).json["capa_id"]
+    second = client.post(f"{API}/ncrs/{ncr}/capas", json={
+        "actor_id": ENGINEER, "owner": "DO002", "action": "Schedule inspections",
+        "type": "preventive", "due_date": (now().date() + timedelta(days=45)).isoformat(),
+    }).json["capa_id"]
+    row, = capa_rows(client, ncr)
+    assert row["can_add_capa"] and row["ncr_status"] == "capa_open"
+    assert [a["capa_id"] for a in row["capas"]] == [first, second]
+    assert all(a["can_implement"] for a in row["capas"])
+    assert implement(client, first, now()).status_code == 200
+    row, = capa_rows(client, ncr)
+    done, pending = row["capas"]
+    assert done["implemented_at"].endswith("Z") and done["evidence_ref"] == "work-order-1"
+    assert not done["can_implement"] and done["days_left"] is None
+    assert not done["can_check_effectiveness"] and pending["can_implement"]
+    assert row["can_add_capa"]
+    assert implement(client, second, now()).status_code == 200
+    row, = capa_rows(client, ncr)
+    assert row["ncr_status"] == "verifying" and not row["can_add_capa"]
+    assert not rca_rows(client, ncr)[0]["can_add_capa"]
+    assert all(not a["can_implement"] for a in row["capas"])
+
 def test_rework_after_failed_verification(client):
     ncr, capa = due_action(client)
+    assert capa_rows(client, ncr)[0]["capas"][0]["can_check_effectiveness"]
     assert verify(client, capa, actor="DO002").status_code == 403
     assert verify(client, capa, "not_effective").json == {"status": "in_progress"}
     row = query(client, "SELECT status, approved_at, approved_by FROM rca WHERE ncr_id = %s", UUID(ncr).hex)[0]
     assert row == {"status": "needs_revision", "approved_at": None, "approved_by": None}
     assert rca_rows(client, ncr)[0]["rca_status"] == "needs_revision"
+    row, = capa_rows(client, ncr)
+    assert not row["can_add_capa"] and not row["capas"][0]["can_implement"]
+    assert row["capas"][0]["effectiveness_result"] == "not_effective"
+    assert row["capas"][0]["implementation_evidence_ref"] == "work-order-1"
+    assert row["capas"][0]["evidence_ref"] == "inspection-2"
     assert can_add_rca(client, ncr) is False
     assert approve(client, ncr).status_code == 409
     assert add_action(client, ncr).status_code == 422
@@ -305,16 +347,25 @@ def test_rework_after_failed_verification(client):
     response = client.post(f"{API}/ncrs/{ncr}/rca", json=revised)
     assert response.status_code == 201
     assert rca_rows(client, ncr)[0]["rca_status"] == "pending"
+    assert not capa_rows(client, ncr)[0]["capas"][0]["can_implement"]
     assert approve(client, ncr).json == {"status": "capa_open"}
+    assert capa_rows(client, ncr)[0]["capas"][0]["can_implement"]
     assert implement(client, capa, now()).status_code == 200
     row = query(client, """SELECT status, effectiveness_result, verified_by, verified_at
         FROM capa WHERE capa_id = %s""", UUID(capa).hex)[0]
     assert row == {"status": "implemented", "effectiveness_result": None, "verified_by": None, "verified_at": None}
+    action, = capa_rows(client, ncr)[0]["capas"]
+    assert action["implementation_evidence_ref"] is None and action["check_days_left"] == 90
     assert verify(client, capa).status_code == 409
 
 def test_close_permissions_and_prerequisites(client):
     ncr, capa = due_action(client)
+    assert capa_rows(client, ncr)[0]["capas"][0]["check_days_left"] == 0
     assert verify(client, capa).status_code == 200
+    action, = capa_rows(client, ncr)[0]["capas"]
+    assert action["implementation_evidence_ref"] == "work-order-1"
+    assert action["evidence_ref"] == "inspection-2"
+    assert action["check_days_left"] is None and not action["can_check_effectiveness"]
     url = f"{API}/ncrs/{ncr}/close"
     for actor in ("DO001", "UNKNOWN"):
         assert client.post(url, json=dict(CLOSE, actor_id=actor)).status_code == 403
@@ -377,3 +428,49 @@ def test_critical_intake_without_manager(client):
         assert query(client, "SELECT COUNT(*) AS total FROM containment") == before
     finally:
         query(client, "UPDATE users SET is_active = TRUE WHERE user_id = %s", "QM001")
+
+
+def test_audit_report_history_filters_and_export(client):
+    import csv
+    from io import StringIO
+
+    ncr, capa = due_action(client)
+    assert verify(client, capa).status_code == 200
+    url = API + "/reports/audit"
+    history = client.get(f"{url}/{ncr}").json
+    assert [row["to_status"] for row in history] == [
+        "contained", "investigating", "capa_open", "implemented", "verifying", "verified"
+    ]
+    assert all(row["ncr_id"] == ncr and row["item_id"] == "ITM-1003" for row in history)
+    assert history[3]["at"] == history[4]["at"] and history[3]["id"] < history[4]["id"]
+    assert history[-1]["entity_id"] == capa and history[-1]["actor_name"]
+    report = client.get(url, query_string={"q": ncr}).json
+    assert report["entries"] == history[::-1] and report["total"] == 6
+    assert client.get(url, query_string={"q": capa}).json["total"] == 2
+    assert client.get(url, query_string={"q": ncr, "entity": "ncr"}).json["total"] == 4
+    filters = {"q": ncr, "entity": "capa", "actor": OWNER, "status": "verified",
+               "start": history[-1]["at"]}
+    assert client.get(url, query_string=filters).json["entries"] == [history[-1]]
+    export = client.get(url + ".csv", query_string=filters)
+    assert export.mimetype == "text/csv"
+    entry, = csv.DictReader(StringIO(export.get_data(as_text=True)))
+    assert entry["NCR ID"] == ncr and entry["CAPA ID"] == capa
+    assert entry["Timestamp (UTC)"] == history[-1]["at"]
+    assert not client.get(url, query_string={"q": ncr, "end": history[0]["at"]}).json["entries"]
+
+
+def test_audit_pagination_includes_all_related_actions(client):
+    import csv
+    from io import StringIO
+
+    ncr, first = open_action(client)
+    actions = [first] + [add_action(client, ncr).json["capa_id"] for _ in range(17)]
+    for action in actions:
+        assert implement(client, action, now()).status_code == 200
+    url = API + "/reports/audit"
+    page1, page2 = [client.get(url, query_string={"q": ncr, "page": page}).json for page in (1, 2)]
+    assert page1["total"] == 22 and len(page1["entries"]) == 20
+    assert page2["page"] == 2 and len(page2["entries"]) == 2
+    assert page1["entries"] + page2["entries"] == client.get(f"{url}/{ncr}").json[::-1]
+    export = client.get(url + ".csv", query_string={"q": ncr, "page": 2})
+    assert len(list(csv.DictReader(StringIO(export.get_data(as_text=True))))) == 22
