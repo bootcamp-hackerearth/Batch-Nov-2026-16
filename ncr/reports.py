@@ -1,6 +1,7 @@
 import json
+from datetime import timedelta
 from uuid import UUID
-from ncr.config import connect_db
+from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS, connect_db
 from ncr.containment.hold import containment_due
 
 def list_ncrs(db_name):
@@ -57,28 +58,29 @@ def containment_report(db_name, view):
         rows.sort(key=lambda row: (row["due_at"], row["severity"] != "critical", row["ncr_id"]))
     return rows
 
-def rca_report(db_name):
-    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
-        # A contained NCR without an analysis belongs in the Pending RCA queue.
-        cursor.execute("""
-            SELECT n.ncr_id, n.item_id, n.source, n.description, n.severity, n.detected_by,
-                   n.repeat_flag, c.action, c.owner, c.done_at,
-                   r.method, r.problem_statement, r.cause_chain, r.root_cause_category,
-                   r.created_by, r.created_at, r.status AS rca_status, r.approved_by, r.approved_at
-            FROM ncr n
-            LEFT JOIN containment c ON c.ncr_id = n.ncr_id
-            LEFT JOIN rca r ON r.ncr_id = n.ncr_id
-            WHERE r.ncr_id IS NOT NULL OR (n.status = 'contained' AND c.done_at IS NOT NULL)
-            ORDER BY COALESCE(r.created_at, c.done_at) DESC, n.ncr_id DESC
-        """)
-        reports = cursor.fetchall()
-        cursor.execute("""
-            SELECT user_id, name FROM users
-            WHERE is_active = TRUE AND `role` = 'quality_engineer' ORDER BY user_id
-        """)
-        approvers = cursor.fetchall()
-
+def analysis_rows(cursor):
+    # A contained NCR without an analysis belongs in the Pending RCA queue.
+    cursor.execute("""
+        SELECT n.ncr_id, n.item_id, n.source, n.description, n.severity, n.detected_by,
+               n.status AS ncr_status, n.repeat_flag, c.action, c.owner, c.done_at,
+               r.method, r.problem_statement, r.cause_chain, r.root_cause_category,
+               r.created_by, r.created_at, r.status AS rca_status, r.approved_by, r.approved_at
+        FROM ncr n
+        LEFT JOIN containment c ON c.ncr_id = n.ncr_id
+        LEFT JOIN rca r ON r.ncr_id = n.ncr_id
+        WHERE r.ncr_id IS NOT NULL OR (n.status = 'contained' AND c.done_at IS NOT NULL)
+        ORDER BY COALESCE(r.created_at, c.done_at) DESC, n.ncr_id DESC
+    """)
+    reports = cursor.fetchall()
     for row in reports:
+        row["can_add_capa"] = (row["rca_status"] == "approved" and row["approved_at"] is not None
+                               and row["ncr_status"] in ("investigating", "capa_open"))
+        if row["can_add_capa"]:
+            approval = row["approved_at"].date()
+            row["due_limits"] = {
+                "corrective": (approval + timedelta(days=CORRECTIVE_DUE_DAYS)).isoformat(),
+                "preventive": (approval + timedelta(days=PREVENTIVE_DUE_DAYS)).isoformat(),
+            }
         row["ncr_id"] = str(UUID(row["ncr_id"]))
         row["repeat_flag"] = bool(row["repeat_flag"])
         if row["cause_chain"] is not None:
@@ -86,7 +88,63 @@ def rca_report(db_name):
         for key in ("done_at", "created_at", "approved_at"):
             if row[key] is not None:
                 row[key] = row[key].isoformat() + "Z"
-    return {"reports": reports, "approvers": approvers}
+    return reports
+
+def active_users(cursor):
+    cursor.execute("SELECT user_id, name FROM users WHERE is_active = TRUE ORDER BY user_id")
+    return cursor.fetchall()
+
+def rca_report(db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        reports = analysis_rows(cursor)
+        users = active_users(cursor)
+        cursor.execute("""
+            SELECT user_id, name FROM users
+            WHERE is_active = TRUE AND `role` = 'quality_engineer' ORDER BY user_id
+        """)
+        approvers = cursor.fetchall()
+    return {"reports": reports, "approvers": approvers, "users": users}
+
+def capa_report(db_name):
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        reports = analysis_rows(cursor)
+        users = active_users(cursor)
+        cursor.execute("""
+            SELECT ncr_id, capa_id, type, action, owner, due_date, status, implemented_at,
+                   evidence_ref, implementation_evidence_ref, effectiveness_check_due, effectiveness_result, verified_by,
+                   verified_at, UTC_DATE() AS today
+            FROM capa ORDER BY due_date, capa_id
+        """)
+        actions = cursor.fetchall()
+
+    # Keep sibling actions together even when a failed check invalidates the RCA.
+    by_ncr = {row["ncr_id"]: row for row in reports}
+    for row in reports:
+        row["capas"] = []
+    for action in actions:
+        report = by_ncr[str(UUID(action.pop("ncr_id")))]
+        action["capa_id"] = str(UUID(action["capa_id"]))
+        today = action.pop("today")
+        pending = action["status"] in ("open", "in_progress")
+        action["days_left"] = (action["due_date"] - today).days if pending else None
+        action["can_implement"] = pending and report["can_add_capa"] and report["ncr_status"] == "capa_open"
+        check = action["effectiveness_check_due"]
+        action["check_days_left"] = (
+            (check - today).days if action["status"] == "implemented" and check is not None else None
+        )
+        action["can_check_effectiveness"] = (
+            action["status"] == "implemented" and report["ncr_status"] == "verifying"
+            and check is not None and today >= check
+        )
+        for key in ("due_date", "effectiveness_check_due"):
+            if action[key] is not None:
+                action[key] = action[key].isoformat()
+        for key in ("implemented_at", "verified_at"):
+            if action[key] is not None:
+                action[key] = action[key].isoformat() + "Z"
+        report["capas"].append(action)
+
+    return {"reports": [row for row in reports if row["capas"] or row["can_add_capa"]], "users": users}
 
 def ncr_count(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:

@@ -1,4 +1,5 @@
-from flask import Blueprint, current_app, request
+from flask import Blueprint, Response, current_app, request
+from ncr.audit.report import audit_csv, audit_history, audit_report
 from ncr.config import REPEAT_WINDOW_DAYS
 from ncr.capa.capa import add_capa, implement_capa, validate_capa
 from ncr.capa.effectiveness import record_effectiveness
@@ -12,7 +13,7 @@ from ncr.items import list_items
 from ncr.lifecycle.transitions import close_ncr
 from ncr.notifications import get_notifications
 from ncr.repeats.detect import repeat_report
-from ncr.reports import containment_report, list_ncrs, ncr_count, overdue_report, rca_report
+from ncr.reports import capa_report, containment_report, list_ncrs, ncr_count, overdue_report, rca_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
@@ -111,6 +112,23 @@ def get_containment_report():
 @ncr_bp.get("/reports/rca")
 def get_rca_report():
     return rca_report(current_app.config["DB_NAME"]), 200
+
+@ncr_bp.get("/reports/capa")
+def get_capa_report():
+    return capa_report(current_app.config["DB_NAME"]), 200
+
+@ncr_bp.get("/reports/audit")
+def get_audit_report():
+    return audit_report(current_app.config["DB_NAME"], request.args)
+
+@ncr_bp.get("/reports/audit/<uuid:ncr_id>")
+def get_audit_history(ncr_id):
+    return audit_history(current_app.config["DB_NAME"], ncr_id.hex)
+
+@ncr_bp.get("/reports/audit.csv")
+def export_audit_report():
+    return Response(audit_csv(current_app.config["DB_NAME"], request.args), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=audit-log.csv"})
 
 @ncr_bp.get("/reports/repeats")
 def get_repeats():
