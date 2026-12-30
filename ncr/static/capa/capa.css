@@ -1,0 +1,243 @@
+.capa-page [hidden],
+body[data-view="pending"] .action-only,
+body:not([data-view="pending"]) .queue-only {
+    display: none;
+}
+
+.implementation-time {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    accent-color: var(--accent);
+}
+
+#implementation-date[hidden] + div {
+    grid-column: 1 / -1;
+}
+
+.capa-filters {
+    grid-template-columns: minmax(0, 1fr) 9rem 9rem 10rem 10rem;
+    gap: 0.625rem;
+}
+
+body:is([data-view="implementation"], .checks-page) .capa-filters {
+    grid-template-columns: minmax(0, 1fr) 9rem 9rem 10rem;
+}
+
+body[data-view="pending"] .capa-filters {
+    grid-template-columns: minmax(0, 28rem);
+}
+
+.capa-filters :is(input, select) {
+    min-width: 0;
+    font-size: 0.875rem;
+    height: 2.375rem;
+}
+
+.capa-page #report-list {
+    --report-columns: minmax(0, 1fr) 5.75rem 6rem 6.5rem 7.5rem 1.25rem;
+    --action-width: 8rem;
+}
+
+body[data-view="pending"] #report-list {
+    --report-columns: minmax(0, 1fr) 5rem 7rem 6.5rem 7rem 1.25rem;
+}
+
+.report-date small {
+    display: block;
+    font-weight: 600;
+    color: #126544;
+}
+
+.report-date [data-due="overdue"] {
+    color: #b42318;
+}
+
+.report-date [data-due="today"] {
+    color: #925400;
+}
+
+.report-status[data-status="in_progress"] {
+    background: #f2edff;
+    color: #6841ab;
+}
+
+.report-status[data-status="today"] {
+    background: #fff3e0;
+    color: #854800;
+}
+
+.report-status[data-status="waiting"] {
+    background: #edf0f5;
+    color: #475569;
+}
+
+.report-status[data-status="not_effective"] {
+    background: #fff0f0;
+    color: #b42318;
+}
+
+#check-outcome[data-warning="true"] {
+    color: #b42318;
+}
+
+.report-status[data-status="effective"],
+.report-status[data-status="verified"] {
+    background: #e5f6ee;
+    color: #126544;
+}
+
+.view-capa {
+    background: #edf3ff;
+    color: var(--accent);
+}
+
+.view-capa:enabled:hover {
+    background: #dce8ff;
+}
+
+@container (min-width: 36rem) {
+    .report-row:has(details[open]) > button {
+        align-self: start;
+        margin-top: 1rem;
+    }
+}
+
+.action-details, .related {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    min-width: 0;
+}
+
+.action-details p {
+    margin: 0.375rem 0 0;
+}
+
+.related:not(:empty) {
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+}
+
+.related > div, .related button {
+    margin-top: 0.5rem;
+}
+
+@container (max-width: 59rem) {
+    .capa-filters {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    body:is([data-view="implementation"], .checks-page) .capa-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #search {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (width > 59rem) {
+    .checks-page[data-view="upcoming"] .capa-filters {
+        grid-template-columns: minmax(0, 1fr) 9rem 9rem;
+    }
+}
+
+@container (max-width: 55rem) {
+    .capa-page .report-labels {
+        display: none;
+    }
+
+    .capa-page .report-row summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.25rem;
+        padding-inline: 0;
+        gap: 0.5rem;
+    }
+
+    .capa-page .report-info {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        padding-right: 1.75rem;
+    }
+
+    .capa-page .report-row .icon {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .report-date, .report-owner {
+        grid-column: 2 / -1;
+        text-align: right;
+    }
+
+    .report-owner {
+        grid-row: 2;
+    }
+
+    .report-date {
+        grid-row: 3;
+    }
+
+    .report-status, .report-category {
+        grid-row: 3;
+        grid-column: 1;
+    }
+
+    .report-meta {
+        padding-inline: 0;
+    }
+}
+
+@container (max-width: 42rem) {
+    .capa-filters, body:is([data-view="implementation"], .checks-page) .capa-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body[data-view="implementation"] #deadline-filter,
+    .checks-page #status-filter {
+        grid-column: 1 / -1;
+    }
+
+    .capa-page .ncr-tabs {
+        gap: 0.5rem;
+    }
+
+    .capa-page .ncr-tabs a {
+        font-size: 0.9375rem;
+        text-align: center;
+        text-wrap: balance;
+        align-content: center;
+        flex: 1 1 auto;
+    }
+}
+
+@container (max-width: 36rem) {
+    .checks-page .ncr-tabs {
+        overflow-x: auto;
+    }
+
+    .checks-page .ncr-tabs a {
+        margin-bottom: 0;
+        font-size: 0.875rem;
+    }
+
+    .capa-page .report-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: 0 0 0.875rem;
+    }
+
+    .report-row > button {
+        width: 100%;
+    }
+}
+
+@container (max-width: 24rem) {
+    .capa-filters, body:is([data-view="implementation"], .checks-page) .capa-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

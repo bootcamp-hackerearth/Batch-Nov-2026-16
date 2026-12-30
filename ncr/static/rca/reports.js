@@ -1,13 +1,5 @@
-const requestedView = new URLSearchParams(location.search).get("view");
-const tabs = [...document.querySelectorAll(".ncr-tabs a")];
-const tab = tabs.find(link => link.dataset.view === requestedView) || tabs[0];
-const view = tab.dataset.view;
+const view = selectReportTab();
 const queue = view === "pending";
-tab.setAttribute("aria-current", "page");
-document.body.dataset.view = view;
-document.getElementById("view-title").textContent = tab.textContent;
-document.title = tab.textContent + " | NCR & CAPA";
-
 const search = document.getElementById("search");
 const methodFilter = document.getElementById("method-filter");
 const categoryFilter = document.getElementById("category-filter");
@@ -15,7 +7,6 @@ const statusFilter = document.getElementById("status-filter");
 methodFilter.hidden = categoryFilter.hidden = queue;
 statusFilter.hidden = view !== "all";
 const notice = document.getElementById("report-notice");
-const methodLabels = { "5why": "5 Whys", fishbone: "Fishbone" };
 const emptyMessages = {
     all: "No root cause analyses have been recorded yet.",
     pending: "No contained NCRs are waiting for analysis.",
@@ -23,39 +14,10 @@ const emptyMessages = {
 };
 let reports = [];
 let approvers = [];
+let users = [];
 
-function renderDetails(container, report) {
-    container.replaceChildren();
-    function line(label, text) {
-        const p = document.createElement("p");
-        const title = document.createElement("strong");
-        title.textContent = label;
-        p.append(title, " ", text);
-        container.append(p);
-    }
-    line("Containment", report.action || "Unavailable");
-    if (report.done_at) line("Contained on", reportTimestamp.format(new Date(report.done_at)) + " · Owner " + report.owner);
-    if (!report.rca_status) return;
-    line("Analysis", methodLabels[report.method] + " · " + formatLabel(report.root_cause_category));
-    line("Problem statement", report.problem_statement);
-    const whys = report.method === "5why";
-    const chain = document.createElement(whys ? "ol" : "ul");
-    chain.className = "cause-chain";
-    for (const [i, cause] of report.cause_chain.entries()) {
-        const item = document.createElement("li");
-        if (whys) {
-            const label = document.createElement("strong");
-            label.textContent = "Why " + (i + 1);
-            item.append(label);
-        }
-        item.append(cause);
-        chain.append(item);
-    }
-    container.append(chain);
-    line("Created by", report.created_by + " · " + reportTimestamp.format(new Date(report.created_at)));
-    if (report.approved_at) {
-        line("Approved by", report.approved_by + " · " + reportTimestamp.format(new Date(report.approved_at)));
-    }
+function addCapaLabel(report) {
+    return report.ncr_status === "capa_open" ? "Add another CAPA" : "Add CAPA";
 }
 
 function rcaRow(report) {
@@ -87,6 +49,15 @@ function rcaRow(report) {
         if (queue || report.rca_status === "needs_revision") openRca(report);
         else openReview(report);
     });
+    if (report.can_add_capa) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "contain-button";
+        add.textContent = addCapaLabel(report);
+        add.setAttribute("aria-haspopup", "dialog");
+        add.addEventListener("click", () => openCapa(report, users));
+        row.querySelector(".report-meta").append(add);
+    }
     const details = row.querySelector("details");
     details.addEventListener("toggle", () => {
         if (details.open) renderDetails(details.querySelector(".analysis-details"), report);
@@ -118,6 +89,7 @@ async function loadReports() {
     try {
         const data = await fetchReports("/api/v1/reports/rca");
         approvers = data.approvers;
+        users = data.users;
         reports = data.reports.filter(report => {
             if (queue) return report.rca_status === null;
             if (view === "approval") return report.rca_status === "pending";
@@ -144,6 +116,13 @@ function finishAction(report, saved, action) {
     loadReports();
 }
 
+const openCapa = createCapaDialog(document.getElementById("capa-dialog"), message => {
+    notice.dataset.warning = false;
+    notice.textContent = message;
+    notice.scrollIntoView({ block: "nearest" });
+    loadReports();
+});
+
 const openRca = createRcaDialog(document.getElementById("rca-dialog"), (report, saved) => {
     finishAction(report, saved, queue ? "submitted for approval" : "resubmitted for approval");
 });
@@ -155,6 +134,7 @@ const review = document.getElementById("review-dialog");
 const reviewFields = review.querySelector("fieldset");
 const approver = document.getElementById("approver");
 const approve = review.querySelector('[type="submit"]');
+const reviewAddCapa = document.getElementById("review-add-capa");
 const reviewError = review.querySelector(".form-error");
 let selectedReport;
 
@@ -169,6 +149,8 @@ function openReview(report) {
     renderDetails(review.querySelector(".analysis-details"), report);
     review.querySelector(".btn-outline-secondary").textContent = pending ? "Cancel" : "Close";
     document.getElementById("approval-fields").hidden = approve.hidden = !pending;
+    reviewAddCapa.hidden = !report.can_add_capa;
+    reviewAddCapa.textContent = addCapaLabel(report);
     const eligible = approvers.filter(user => user.user_id.toLowerCase() !== report.detected_by.trim().toLowerCase());
     approver.replaceChildren(new Option("Select quality engineer", ""));
     for (const user of eligible) approver.add(new Option(`${user.user_id} · ${user.name}`, user.user_id));
@@ -180,7 +162,11 @@ function openReview(report) {
     review.scrollTop = 0;
 }
 
-for (const button of review.querySelectorAll('[type="button"]')) {
+reviewAddCapa.addEventListener("click", () => {
+    review.close();
+    openCapa(selectedReport, users);
+});
+for (const button of review.querySelectorAll(".close-dialog, .btn-outline-secondary")) {
     button.addEventListener("click", () => review.close());
 }
 review.addEventListener("cancel", event => {
@@ -223,4 +209,10 @@ window.addEventListener("pageshow", event => {
         loadReports();
     }
 });
-loadReports();
+loadReports().then(() => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && reportRows.contains(target)) {
+        target.querySelector("details").open = true;
+        target.scrollIntoView({ block: "nearest" });
+    }
+});

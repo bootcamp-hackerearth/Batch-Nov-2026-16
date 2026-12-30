@@ -17,13 +17,25 @@ new ResizeObserver(() => {
     }
 }).observe(menu);
 
+function selectReportTab() {
+    const requestedView = new URLSearchParams(location.search).get("view");
+    const tabs = [...document.querySelectorAll(".ncr-tabs a")];
+    const tab = tabs.find(link => link.dataset.view === requestedView) || tabs[0];
+    const view = tab.dataset.view;
+    tab.setAttribute("aria-current", "page");
+    document.body.dataset.view = view;
+    document.getElementById("view-title").textContent = tab.textContent;
+    document.title = tab.textContent + " | NCR & CAPA";
+    return view;
+}
+
 function formatLabel(value) {
     return value[0].toUpperCase() + value.slice(1).replaceAll("_", " ");
 }
 
-function newReportRow(report) {
+function newReportRow(report, id = "ncr-" + report.ncr_id) {
     const row = reportTemplate.content.cloneNode(true);
-    row.querySelector(".report-row").id = "ncr-" + report.ncr_id;
+    row.querySelector(".report-row").id = id;
     row.querySelector(".report-item").textContent = report.item_id;
     row.querySelector(".report-source").textContent = report.source === "final"
         ? "Final inspection" : formatLabel(report.source);

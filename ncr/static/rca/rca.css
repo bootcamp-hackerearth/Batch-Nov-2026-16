@@ -64,60 +64,18 @@ body[data-view="pending"] #report-list {
     font-weight: 600;
 }
 
-.rca-page .report-row:has([data-status="approved"]) button {
+.rca-page .report-row:has([data-status="approved"]) > button {
     color: var(--accent);
     background: #edf3ff;
 }
 
-.rca-page .report-row:has([data-status="approved"]) button:hover {
+.rca-page .report-row:has([data-status="approved"]) > button:hover {
     background: #dce8ff;
 }
 
 #review-dialog {
     width: min(40rem, 100% - 2rem);
     container-type: inline-size;
-}
-
-.analysis-details {
-    flex-basis: 100%;
-    font-size: 0.875rem;
-    color: var(--muted);
-    overflow-wrap: anywhere;
-    min-width: 0;
-    white-space: pre-wrap;
-}
-
-.analysis-details p {
-    margin: 0.5rem 0 0;
-}
-
-.analysis-details p strong {
-    margin-right: 0.25rem;
-}
-
-.cause-chain {
-    padding: 0.625rem 1rem;
-    border-left: 3px solid #baccff;
-    background: #f0f4fc;
-    margin: 0.75rem 0;
-    color: var(--text);
-}
-
-.cause-chain li + li {
-    margin-top: 0.5rem;
-}
-
-ol.cause-chain li {
-    display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-}
-
-ol.cause-chain strong {
-    color: var(--accent);
-}
-
-ul.cause-chain {
-    padding-left: 2rem;
 }
 
 @container (max-width: 58rem) {

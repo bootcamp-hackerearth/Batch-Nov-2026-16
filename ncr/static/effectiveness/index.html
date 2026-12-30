@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Effectiveness Checks | NCR &amp; CAPA</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../capa/capa.css">
+    <script src="../ncr.js" defer></script>
+    <script src="../report-list.js" defer></script>
+    <script src="../rca/details.js" defer></script>
+    <script src="../capa/dialog.js" defer></script>
+    <script src="../capa/details.js" defer></script>
+    <script src="verification.js" defer></script>
+    <script src="reports.js" defer></script>
+</head>
+<body class="ncr-page capa-page checks-page">
+    <header class="sidebar">
+        <a class="brand" href="../index.html" aria-label="NCR and CAPA overview">
+            <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M6 2h13l8 8v18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="white" stroke="none"/>
+                <path d="M19 2v8h8" fill="#91b6ff" stroke="none"/>
+                <path d="M10 15h11M10 20h11M10 25h6" stroke="#315cda"/>
+            </svg>
+            NCR &amp; CAPA
+        </a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-link" href="../index.html#notifications">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/>
+                </svg>
+                Notifications
+            </a>
+            <a class="nav-link" href="../ncr-details/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
+                </svg>
+                NCR
+            </a>
+            <a class="nav-link" href="../containment/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
+                </svg>
+                Containment
+            </a>
+            <a class="nav-link" href="../rca/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7"/>
+                    <path d="m15 15 6 6"/>
+                </svg>
+                Root Cause Analysis
+            </a>
+            <a class="nav-link" href="../capa/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="2" width="8" height="4" rx="1"/>
+                    <path d="M8 4H4v18h16V4h-4M8 11h8M8 16h5"/>
+                </svg>
+                CAPA
+            </a>
+            <a class="nav-link" href="index.html" aria-current="page">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="5"/>
+                    <circle cx="12" cy="12" r="1"/>
+                </svg>
+                Effectiveness check
+            </a>
+            <a class="nav-link" href="../audit/index.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/>
+                </svg>
+                Audit log
+            </a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-bar">Non-conformance &amp; CAPA management</div>
+        <div class="content">
+            <nav class="ncr-tabs" aria-label="Effectiveness checks">
+                <a href="index.html" data-view="all">Effectiveness Checks</a>
+                <a href="?view=verification" data-view="verification">Pending Verification</a>
+                <a href="?view=upcoming" data-view="upcoming">Upcoming Checks</a>
+            </nav>
+            <section class="ncr-panel" aria-labelledby="reports-title">
+                <div class="ncr-heading">
+                    <h1 id="reports-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="5"/>
+                            <circle cx="12" cy="12" r="1"/>
+                        </svg>
+                        <span id="view-title"></span>
+                        <span id="report-count"></span>
+                    </h1>
+                    <button type="button" class="btn btn-sm" id="refresh" disabled>Refresh</button>
+                </div>
+                <p class="form-note mt-2" id="check-guide">Checks are due 90 days after implementation (UTC). Only the assigned owner can verify once all actions on the NCR are implemented.</p>
+                <div class="ncr-fields capa-filters" role="search" aria-label="Filter effectiveness checks">
+                    <input id="search" class="form-control" type="search" placeholder="Search item, ID, defect or action"
+                           aria-label="Search item, NCR ID, CAPA ID, defect or action">
+                    <select id="type-filter" class="form-select" aria-label="CAPA type">
+                        <option value="">All types</option>
+                        <option value="corrective">Corrective</option>
+                        <option value="preventive">Preventive</option>
+                    </select>
+                    <select id="owner-filter" class="form-select" aria-label="Owner">
+                        <option value="">All owners</option>
+                    </select>
+                    <select id="status-filter" class="form-select" aria-label="Status">
+                        <option value="">All statuses</option>
+                        <option value="overdue">Overdue</option>
+                        <option value="today">Due today</option>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="waiting">Waiting</option>
+                        <option value="effective">Effective</option>
+                        <option value="not_effective">Not effective</option>
+                    </select>
+                </div>
+                <p id="report-notice" role="status"></p>
+                <p id="list-message" class="form-note" role="status">Loading records…</p>
+                <div id="report-list" hidden>
+                    <div class="report-grid report-labels" aria-hidden="true">
+                        <span id="item-label">Item and action</span>
+                        <span>Type</span>
+                        <span id="owner-label">Owner</span>
+                        <span id="date-label">Check due</span>
+                        <span>Status</span>
+                        <span class="action-label">Action</span>
+                    </div>
+                    <div id="report-rows"></div>
+                </div>
+                <template id="report-template">
+                    <div class="report-row">
+                        <details>
+                            <summary class="report-grid">
+                                <span class="report-info">
+                                    <strong class="report-item"></strong>
+                                    <span class="report-source"></span>
+                                    <span class="report-defect"></span>
+                                </span>
+                                <span class="report-type"></span>
+                                <strong class="report-owner"></strong>
+                                <span class="report-date"><time></time><small></small></span>
+                                <span class="report-status"></span>
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </summary>
+                            <div class="report-meta">
+                                <span>NCR ID <strong class="report-id"></strong></span>
+                                <div class="action-details"></div>
+                                <div class="analysis-details"></div>
+                                <div class="related"></div>
+                            </div>
+                        </details>
+                        <button type="button" class="contain-button"></button>
+                    </div>
+                </template>
+            </section>
+            <dialog id="verification-dialog" class="ncr-panel" aria-labelledby="verification-title">
+                <form>
+                    <fieldset>
+                        <div class="ncr-heading">
+                            <h2 id="verification-title">Verify CAPA effectiveness</h2>
+                            <button type="button" class="close-dialog" aria-label="Close">&times;</button>
+                        </div>
+                        <div class="containment-summary">
+                            <strong id="check-item"></strong>
+                            <div id="check-action" class="rca-context"></div>
+                            <div id="check-dates"></div>
+                            <div id="implementation-evidence"></div>
+                            <div id="check-id" class="form-note"></div>
+                        </div>
+                        <div class="ncr-fields">
+                            <div>
+                                <label for="check-owner">Verified by</label>
+                                <select id="check-owner" class="form-select" name="actor_id" required></select>
+                            </div>
+                            <div>
+                                <label for="check-result">Effectiveness result</label>
+                                <select id="check-result" class="form-select" name="result" required autofocus>
+                                    <option value="">Select result</option>
+                                    <option value="effective">Effective</option>
+                                    <option value="not_effective">Not effective</option>
+                                </select>
+                            </div>
+                            <div class="wide">
+                                <label for="check-reference">Evidence reference</label>
+                                <input id="check-reference" class="form-control" name="evidence_ref" required
+                                       placeholder="Inspection report ID, data reference or document link">
+                            </div>
+                        </div>
+                        <p id="check-outcome" class="form-note mt-3" role="status"></p>
+                        <p class="form-error" role="alert"></p>
+                        <div class="ncr-actions">
+                            <button type="button" class="btn btn-outline-secondary">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Record result</button>
+                        </div>
+                    </fieldset>
+                </form>
+            </dialog>
+        </div>
+    </main>
+    <footer>Manufacturing Quality Management &middot; MFG-CP-04</footer>
+</body>
+</html>
