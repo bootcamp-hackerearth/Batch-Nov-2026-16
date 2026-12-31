@@ -1,41 +1,295 @@
+/* Global CSS variables */
+
 :root {
-    --primary-color: #173653;
-    --background-color: #f4f6f8;
+    --sidebar-color: #102a43;
+    --accent-color: #2563eb;
+    --background-color: #ffffff;
     --surface-color: #ffffff;
     --text-color: #243447;
-    --border-color: #cbd5e1;
+    --muted-color: #64748b;
+    --border-color: #e2e8f0;
 }
 
 body {
     margin: 0;
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
     background-color: var(--background-color);
     color: var(--text-color);
 }
 
-.site-header,
-.site-footer {
-    background-color: var(--primary-color);
-    color: var(--surface-color);
+/* Application layout */
+
+.app-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 100vh;
+    background-color: var(--background-color);
 }
 
-.site-header .nav-link {
-    color: var(--surface-color);
+/* Sidebar */
+
+.workspace-sidebar {
+    background-color: var(--sidebar-color);
+    color: #ffffff;
+    padding: 1.5rem;
 }
 
-.site-header a:hover {
-    text-decoration: underline;
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #ffffff;
+    text-decoration: none;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #36536c;
 }
 
-main {
+.sidebar-brand:hover {
+    color: #ffffff;
+}
+
+.sidebar-brand i {
+    color: #7dd3fc;
+    font-size: 2rem;
+}
+
+.sidebar-brand strong,
+.sidebar-brand small {
+    display: block;
+}
+
+.sidebar-brand small {
+    color: #cbd5e1;
+    font-size: 0.8rem;
+}
+
+.sidebar-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.sidebar-links .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #dbeafe;
+    padding: 0.8rem 1rem;
+    border-radius: 0.5rem;
+}
+
+.sidebar-links .nav-link:hover,
+.sidebar-links .nav-link[aria-current="page"] {
+    background-color: #254d75;
+    color: #ffffff;
+}
+
+.sidebar-links .nav-link:focus-visible,
+.sidebar-brand:focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 3px;
+}
+
+/* Main application workspace */
+
+.workspace-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.workspace-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--surface-color);
+}
+
+.workspace-header span {
+    color: var(--muted-color);
+    font-size: 0.9rem;
+}
+
+.workspace-main {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 3vw, 3rem);
     flex: 1;
 }
 
-.content-panel {
+.workspace-main h1 {
+    color: var(--sidebar-color);
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    font-weight: 700;
+}
+
+.page-description {
+    color: var(--muted-color);
+    margin-bottom: 2rem;
+}
+
+/* NCR lifecycle */
+
+.workflow-panel {
     padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+}
+
+.workflow-panel h2 {
+    font-size: 1.25rem;
+    color: var(--sidebar-color);
+    margin-bottom: 1.5rem;
+}
+
+.workflow-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.workflow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 0.65rem;
+    padding: 1.15rem;
+}
+
+.step-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 0.5rem;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+.workflow-step h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sidebar-color);
+}
+
+.workflow-step p {
+    font-size: 0.85rem;
+    color: var(--muted-color);
+    margin-bottom: 0;
+}
+
+/* NCR creation form */
+
+.ncr-form {
     background-color: var(--surface-color);
     border: 1px solid var(--border-color);
     border-radius: 0.75rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    box-shadow: 0 2px 8px rgba(16, 42, 67, 0.04);
+}
+
+.ncr-form-section {
+    margin: 0 0 1.5rem;
+    padding: 0 0 1.5rem;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.ncr-form-section legend {
+    float: none;
+    width: 100%;
+    color: var(--sidebar-color);
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+}
+
+.ncr-form-section legend i {
+    color: var(--accent-color);
+    margin-right: 0.5rem;
+}
+
+.ncr-form .form-label {
+    color: var(--text-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.ncr-form .form-control,
+.ncr-form .form-select {
+    padding: 0.7rem 0.9rem;
+    border-color: #cbd5e1;
+    border-radius: 0.5rem;
+}
+
+.ncr-form .form-select {
+    padding-right: 2.25rem;
+}
+
+.ncr-form .form-control:focus,
+.ncr-form .form-select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.ncr-form .btn-primary {
+    padding: 0.65rem 1.25rem;
+    font-weight: 500;
+}
+
+/* Footer */
+
+.workspace-footer {
+    background-color: var(--surface-color);
+    border-top: 1px solid var(--border-color);
+    color: var(--muted-color);
+    font-size: 0.85rem;
+    padding: 1rem 2rem;
+}
+
+/* Responsive layout */
+
+@media (min-width: 768px) {
+
+    .app-shell {
+        grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    .sidebar-links {
+        flex-direction: column;
+    }
+
+    .workspace-sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .workflow-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (min-width: 1200px) {
+
+    .workflow-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
 }
