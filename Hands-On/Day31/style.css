@@ -1,0 +1,46 @@
+
+/* =====================================
+   BOOTSTRAP GRID ASSIGNMENT
+===================================== */
+
+/* Sidebar */
+.sidebar {
+    background-color: #e3f2fd;
+    padding: 25px;
+    border-radius: 8px;
+    min-height: 250px;
+    height: 100%;
+}
+
+.sidebar ul {
+    padding-left: 20px;
+    margin-top: 20px;
+}
+
+.sidebar li {
+    margin-bottom: 12px;
+}
+
+/* Main Content */
+.main-content {
+    background-color: #f8f9fa;
+    padding: 25px;
+    border-radius: 8px;
+    min-height: 250px;
+}
+
+/* Bootstrap centred section */
+.bootstrap-info {
+    background-color: #d1e7dd;
+    padding: 30px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+/* Prevent custom card styles from interfering
+   with Bootstrap's .card class if necessary */
+.card-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
