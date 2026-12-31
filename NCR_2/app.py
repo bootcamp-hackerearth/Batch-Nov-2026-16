@@ -55,6 +55,10 @@ def create_app(test_config=None):
     def ncr_page():
         return app.send_static_file("ncrs.html")
 
+    @app.route("/containment")
+    def containment_page():
+        return app.send_static_file("containment.html")
+
     return app
 
 

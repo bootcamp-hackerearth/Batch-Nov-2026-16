@@ -26,3 +26,16 @@ def test_ncr_form_page():
     assert response.status_code == 200
     assert b'id="ncrForm"' in response.data
     assert client.get("/static/js/ncrs.js").status_code == 200
+
+def test_containment_page():
+    app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
+    })
+
+    client = app.test_client()
+    response = client.get("/containment")
+
+    assert response.status_code == 200
+    assert b'id="containmentForm"' in response.data
+    assert client.get("/static/js/containment.js").status_code == 200    

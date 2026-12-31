@@ -40,6 +40,16 @@ form.addEventListener("submit", async (event) => {
         message.textContent =
             `NCR created successfully! ID: ${result.ncr_id}. Status: ${result.status}`;
 
+        const containmentLink = document.createElement("a");
+
+        containmentLink.href =`/containment?ncr_id=${encodeURIComponent(result.ncr_id)}`;
+
+        containmentLink.className = "btn btn-outline-success btn-sm d-table mt-2";
+
+        containmentLink.textContent = "Record Containment";
+
+        message.appendChild(containmentLink);    
+
         form.reset();
 
     } catch (error) {
