@@ -147,3 +147,22 @@ def test_reject_nonpositive_quantity(ncr_data, quantity):
 def test_quantity_boundaries(ncr_data, quantity):
     ncr_data.update(quantity=quantity, serial_no="SN-5")
     assert validate_ncr(ncr_data) is None
+
+
+def test_critical_incoming_requires_identifier(ncr_data):
+    ncr_data.update(source="incoming", severity="critical", serial_no=" ")
+    assert validate_ncr(ncr_data)
+    ncr_data["serial_no"] = "SN-300"
+    assert validate_ncr(ncr_data) is None
+
+
+@pytest.mark.parametrize("field,value", [
+    ("description", "a" * 1201), ("serial_no", "\u200b"), ("description", "bad\x00text"),
+])
+def test_unsafe_or_oversized_input(ncr_data, field, value):
+    ncr_data.update(serial_no="SN-300")
+    ncr_data[field] = value
+    with patch("mysql.connector.connect") as connect:
+        response = create_app().test_client().post("/api/v1/ncrs", json=ncr_data)
+        assert response.status_code == 422 and response.json["code"] == "INVALID_TEXT"
+        connect.assert_not_called()

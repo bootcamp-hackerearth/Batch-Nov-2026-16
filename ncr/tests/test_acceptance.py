@@ -88,9 +88,10 @@ def due_action(client):
     ncr, capa = open_action(client)
     # Place approval and implementation in the past without changing the server clock.
     query(client, "UPDATE rca SET approved_at = %s WHERE ncr_id = %s", now() - timedelta(days=91), UUID(ncr).hex)
-    response = implement(client, capa, now() - timedelta(days=90))
+    response = implement(client, capa, now())
     assert response.status_code == 200
-    assert response.json["effectiveness_check_due"] == now().date().isoformat()
+    assert response.json["effectiveness_check_due"] == (now().date() + timedelta(days=90)).isoformat()
+    query(client, "UPDATE capa SET implemented_at = %s WHERE capa_id = %s", now() - timedelta(days=90), UUID(capa).hex)
     return ncr, capa
 
 def verify(client, capa, result="effective", actor=OWNER):
@@ -166,7 +167,8 @@ def test_t03_close_blocked(client):
     ncr, first = open_action(client)
     second = add_action(client, ncr).json["capa_id"]
     query(client, "UPDATE rca SET approved_at = %s WHERE ncr_id = %s", now() - timedelta(days=91), UUID(ncr).hex)
-    assert implement(client, first, now() - timedelta(days=90)).status_code == 200
+    assert implement(client, first, now()).status_code == 200
+    query(client, "UPDATE capa SET implemented_at = %s WHERE capa_id = %s", now() - timedelta(days=90), UUID(first).hex)
     assert implement(client, second, now()).status_code == 200
     assert verify(client, first).status_code == 200
     response = client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE)
@@ -237,6 +239,7 @@ def test_t08_audit_trail(client):
         ("capa", "open", "implemented", "DO001"),
         ("ncr", "capa_open", "verifying", "DO001"),
         ("capa", "implemented", "verified", "DO001"),
+        ("capa", "verified", "closed", "QM001"),
         ("ncr", "verifying", "closed", "QM001"),
     ]
     assert all(row["at"] for row in rows)
@@ -474,3 +477,78 @@ def test_audit_pagination_includes_all_related_actions(client):
     assert page1["entries"] + page2["entries"] == client.get(f"{url}/{ncr}").json[::-1]
     export = client.get(url + ".csv", query_string={"q": ncr, "page": 2})
     assert len(list(csv.DictReader(StringIO(export.get_data(as_text=True))))) == 22
+
+
+def test_register_and_multi_action_closure(client):
+    ncr, first = open_action(client)
+    second = add_action(client, ncr).json["capa_id"]
+
+    def report():
+        response = client.get(API + "/reports/register")
+        assert response.status_code == 200
+        return next(row for row in response.json if row["ncr_id"] == ncr)
+
+    for capa in [first, second]:
+        implemented = client.post(f"{API}/capas/{capa}/implement",
+                                  json={"actor_id": OWNER, "evidence_ref": "WO-10"})
+        assert implemented.status_code == 200
+        query(client, "UPDATE capa SET implemented_at = %s WHERE capa_id = %s",
+              now() - timedelta(days=91), UUID(capa).hex)
+
+    assert verify(client, first).status_code == 200
+    assert not report()["can_close"]
+    assert client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE).status_code == 422
+    assert {a["status"] for a in report()["capas"]} == {"implemented", "verified"}
+    assert verify(client, second).status_code == 200
+    assert report()["can_close"]
+    assert client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE).status_code == 200
+    row = report()
+    assert row["closed_by"] == MANAGER and row["closing_note"] == CLOSE["closing_note"]
+    assert not row["can_close"] and all(a["status"] == "closed" for a in row["capas"])
+    trail = client.get(f"{API}/reports/audit/{ncr}").json
+    assert [e["entity"] for e in trail[-3:]] == ["capa", "capa", "ncr"]
+    assert all(e["to_status"] == "closed" and e["actor"] == MANAGER for e in trail[-3:])
+    assert client.post(f"{API}/ncrs/{ncr}/close", json=CLOSE).status_code == 409
+
+
+def test_inbox_read_state_is_per_recipient(client):
+    ncr = create(client, "critical")
+    alert, = inbox(client, MANAGER, ncr)
+    assert not alert["is_read"] and not alert["resolved"]
+    body = {"notification_id": alert["notification_id"], "read": True}
+    url = API + "/notifications/read"
+    assert client.post(url, json=dict(body, actor_id=OWNER)).status_code == 200
+    assert not inbox(client, MANAGER, ncr)[0]["is_read"]
+    assert client.post(url, json=dict(body, actor_id=MANAGER)).status_code == 200
+    assert inbox(client, MANAGER, ncr)[0]["is_read"]
+    assert client.post(url, json=dict(body, actor_id=MANAGER, read=False)).status_code == 200
+    assert not inbox(client, MANAGER, ncr)[0]["is_read"]
+    assert client.post(url, json={"actor_id": MANAGER, "read": True}).status_code == 422
+    assert contain(client, ncr).status_code == 200
+    assert inbox(client, MANAGER, ncr)[0]["resolved"]
+    users = client.get(API + "/users").json
+    assert any(u["role"] == "quality_manager" and u["unread"] > 0 for u in users)
+
+
+def test_no_reminder_until_all_actions_implemented(client, db_name):
+    ncr, first = open_action(client)
+    second = add_action(client, ncr).json["capa_id"]
+    assert implement(client, first, now()).status_code == 200
+    query(client, "UPDATE capa SET implemented_at = %s WHERE capa_id = %s",
+          now() - timedelta(days=91), UUID(first).hex)
+    run_checks(db_name)
+    assert not inbox(client, OWNER, ncr)
+    assert implement(client, second, now()).status_code == 200
+    run_checks(db_name)
+    assert inbox(client, OWNER, ncr)[0]["capa_id"] == first
+
+
+def test_old_rca_does_not_allow_backdating(client):
+    ncr, capa = open_action(client)
+    query(client, "UPDATE rca SET approved_at = %s WHERE ncr_id = %s", now() - timedelta(days=10), UUID(ncr).hex)
+    assert implement(client, capa, now() - timedelta(days=2)).status_code == 422
+    response = client.post(f"{API}/ncrs/{ncr}/capas", json={
+        "actor_id": ENGINEER, "owner": OWNER, "action": "Check gauge", "type": "corrective",
+        "due_date": (now().date() - timedelta(days=1)).isoformat(),
+    })
+    assert response.status_code == 422

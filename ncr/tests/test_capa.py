@@ -54,7 +54,7 @@ def test_add_capa(capa_db, capa_data, capa_type, due_date):
 def test_add_another_capa(capa_db, capa_data):
     connection, cursor = capa_db
     cursor.fetchone.side_effect = [
-        {"status": "capa_open"}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
+        {"status": "capa_open", "recorded_at": datetime(2026, 1, 2)}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
         {"user_id": "DO001"}, {"user_id": "QE001"},
     ]
     client = create_app("ncr_db_test").test_client()
@@ -127,7 +127,7 @@ def test_invalid_capa(capa_data, field, value):
 def test_capa_blocked(capa_db, capa_data, status):
     connection, cursor = capa_db
     cursor.fetchone.side_effect = [
-        {"status": status}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
+        {"status": status, "recorded_at": datetime(2026, 1, 2)}, {"status": "approved", "approved_at": datetime(2026, 1, 1)},
         {"user_id": "DO001"}, {"user_id": "QE001"},
     ]
     client = create_app("ncr_db_test").test_client()
@@ -146,7 +146,7 @@ def test_implement_capa(capa_db, implementation_data, status, pending):
     connection, cursor = capa_db
     capa_id = uuid4()
     ncr_id = uuid4().hex
-    now = datetime(2026, 1, 2)
+    now = datetime(2026, 1, 1, 12)
     cursor.fetchone.side_effect = [
         {"capa_id": capa_id.hex, "capa_status": status, "ncr_id": ncr_id,
          "status": "capa_open", "recorded_at": now},
@@ -161,7 +161,7 @@ def test_implement_capa(capa_db, implementation_data, status, pending):
     assert response.status_code == 200
     assert response.json == {"effectiveness_check_due": "2026-04-01"}
     _, _, _, update, log, _, check_pending, *ncr_changes = cursor.execute.call_args_list
-    assert update.args[1] == (datetime(2026, 1, 1, 6, 30), "EV-001", capa_id.hex)
+    assert update.args[1] == (now, "EV-001", capa_id.hex)
     assert log.args[1] == (capa_id.hex, status, "implemented", "DO001", now)
     assert check_pending.args[1] == (ncr_id,)
     if pending:
