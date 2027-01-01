@@ -7,16 +7,6 @@ const refreshReports = document.getElementById("refresh");
 const reportDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const reportTimestamp = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
-// Keep the current section visible when the sidebar becomes a horizontal menu.
-const menu = document.querySelector(".sidebar .nav");
-const currentLink = menu.querySelector("[aria-current]");
-new ResizeObserver(() => {
-    if (menu.scrollWidth > menu.clientWidth) {
-        menu.scrollLeft = currentLink.offsetLeft - menu.offsetLeft
-            - (menu.clientWidth - currentLink.offsetWidth) / 2;
-    }
-}).observe(menu);
-
 function selectReportTab() {
     const requestedView = new URLSearchParams(location.search).get("view");
     const tabs = [...document.querySelectorAll(".ncr-tabs a")];
@@ -79,4 +69,16 @@ function createReportList(reportUrl, emptyMessage, renderRow, fetchList = fetchR
         loadReports();
     });
     return loadReports;
+}
+
+// Dashboard links open an eligible dialog once. Never submit a workflow from a link.
+function requestedAction() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target || !reportRows.contains(target)) return null;
+    target.scrollIntoView({ block: "nearest" });
+    const url = new URL(location.href);
+    const start = url.searchParams.get("start");
+    url.searchParams.delete("start");
+    history.replaceState(null, "", url);
+    return { target, start };
 }

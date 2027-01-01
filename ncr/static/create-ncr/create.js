@@ -1,6 +1,14 @@
 const createForm = document.querySelector("form");
 const createError = document.getElementById("create-error");
 
+function showIdentifierRule() {
+    document.getElementById("identifier-note").textContent = createForm.elements.severity.value === "critical"
+        ? "Enter a lot ID or serial number. A critical NCR records a hold and alerts the quality manager. Containment is due within 24 hours."
+        : "Critical NCRs and final inspection require a lot ID or serial number.";
+}
+createForm.elements.severity.addEventListener("change", showIdentifierRule);
+showIdentifierRule();
+
 createForm.addEventListener("submit", async event => {
     event.preventDefault();
     const fields = createForm.querySelector("fieldset");
@@ -19,8 +27,9 @@ createForm.addEventListener("submit", async event => {
         createForm.elements.description.focus();
         return;
     }
-    if (data.source === "final" && !data.lot_id && !data.serial_no) {
-        createError.textContent = "Final inspection requires a lot ID or serial number.";
+    data.lot_id = data.lot_id.trim();
+    if ((data.source === "final" || data.severity === "critical") && !data.lot_id && !data.serial_no) {
+        createError.textContent = "Enter a lot ID or serial number.";
         createForm.elements.lot_id.focus();
         return;
     }

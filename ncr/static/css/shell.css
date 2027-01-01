@@ -1,0 +1,217 @@
+aside {
+    box-sizing: border-box;
+    background: #1e2541;
+    color: white;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 226px;
+    display: flex;
+    flex-direction: column;
+    padding: 0 14px 18px;
+    overflow: auto;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    letter-spacing: -0.5px;
+    font-weight: 700;
+    padding: 0 10px;
+    height: 75px;
+    flex: none;
+}
+.brand span {
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #4168e9;
+    width: 34px;
+    height: 34px;
+}
+.brand svg {
+    width: 22px;
+    height: 22px;
+}
+.nav {
+    display: grid;
+    gap: 5px;
+    margin-top: 16px;
+}
+.nav a {
+    color: #d5dbeb;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 13px;
+    border-radius: 8px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.nav a:hover {
+    background: #313b5c;
+}
+.nav a[aria-current] {
+    background: #345fd9;
+    color: white;
+}
+.nav .pill {
+    margin-left: auto;
+    background: #f8e7ce;
+    color: #733a00;
+    padding: 0 6px;
+    font-size: 12px;
+}
+.nav a[aria-current] .pill {
+    background: white;
+    color: var(--blue);
+}
+.foot {
+    border-top: 1px solid #3d4560;
+    margin-top: auto;
+    padding: 18px 10px 0;
+    color: #bfc9e3;
+    font-size: 12px;
+}
+.foot strong {
+    color: white;
+    font-weight: 600;
+    font-size: 13px;
+}
+.mobile-menu {
+    display: none;
+}
+aside svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    flex: none;
+}
+aside a {
+    color: inherit;
+    text-decoration: none;
+}
+aside .pill {
+    font-weight: 600;
+    border-radius: 99px;
+}
+aside .mobile-menu {
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: #303958;
+    border: 1px solid #556080;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.35;
+}
+aside a:focus-visible,
+aside button:focus-visible {
+    outline: 2px solid #96b7ff;
+    outline-offset: 1px;
+}
+body.ncr-page {
+    display: flex;
+    flex-direction: column;
+    margin-left: 226px;
+}
+body.ncr-page main {
+    flex: 1;
+    min-width: 0;
+}
+body.ncr-page aside {
+    font-size: 14px;
+    line-height: 1.5;
+    --blue: #305bd5;
+}
+
+@media (max-width: 1010px) {
+    aside {
+        position: relative;
+        width: 100%;
+        padding: 0 16px;
+    }
+    .mobile-menu {
+        position: absolute;
+        top: 8px;
+        right: 16px;
+        display: flex;
+        color: white;
+        background: #303958;
+        border-color: #556080;
+        font-size: 13px;
+    }
+    .mobile-menu:hover {
+        background: #384676;
+    }
+    .mobile-menu[aria-expanded="false"] + nav {
+        display: none;
+    }
+    .mobile-menu[aria-expanded="true"] + nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-bottom: 12px;
+    }
+    .nav a {
+        white-space: normal;
+        min-height: 44px;
+    }
+    .nav .pill {
+        padding: 0 5px;
+    }
+    @media (max-width: 440px) {
+        .nav a {
+            padding: 8px 6px;
+            gap: 4px;
+        }
+        .nav a svg {
+            display: none;
+        }
+    }
+    .brand {
+        height: 54px;
+        padding-left: 0;
+        font-size: 17px;
+    }
+    .brand span {
+        width: 30px;
+        height: 30px;
+    }
+    .foot {
+        display: none;
+    }
+    .nav {
+        display: flex;
+        overflow-x: auto;
+        margin: 0;
+        gap: 4px;
+        scrollbar-width: thin;
+    }
+    .nav a {
+        padding: 9px 11px;
+        gap: 7px;
+        font-size: 13px;
+    }
+    .nav svg {
+        width: 16px;
+    }
+    body.ncr-page {
+        margin-left: 0;
+    }
+}
+@media (max-width: 480px) {
+    aside .nav a {
+        padding: 8px;
+        font-size: 13px;
+        white-space: normal;
+    }
+    aside .nav a svg {
+        display: none;
+    }
+}

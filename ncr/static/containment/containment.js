@@ -32,5 +32,8 @@ function pendingRow(report) {
 
 const loadReports = createReportList("/api/v1/reports/containment?view=pending",
     "No NCRs are waiting for containment.", pendingRow);
-loadReports();
+loadReports().then(() => {
+    const action = requestedAction();
+    if (action?.start === "contain") action.target.querySelector(".contain-button").click();
+});
 setInterval(() => reportRows.querySelectorAll(".deadline").forEach(updateDeadline), 30000);

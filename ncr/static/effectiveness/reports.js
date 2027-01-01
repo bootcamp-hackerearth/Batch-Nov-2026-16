@@ -173,4 +173,9 @@ filters.addEventListener("input", renderReports);
 window.addEventListener("pageshow", event => {
     if (event.persisted) refreshList();
 });
-loadReports();
+loadReports().then(() => {
+    const link = requestedAction();
+    if (!link || link.start !== "verify") return;
+    const row = records.find(item => item.action && "capa-" + item.action.capa_id === link.target.id);
+    if (row?.action.can_check_effectiveness) verify(row.report, row.action, users);
+});

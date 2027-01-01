@@ -96,6 +96,9 @@ function createCapaDialog(dialog, onResult) {
     const form = bindCapaForm(dialog, async (data, button) => {
         data.action = data.action.trim();
         if (!data.action) return "Enter an action description.";
+        if (!data.due_date || data.due_date < new Date().toISOString().slice(0, 10)) {
+            return "Choose today or a future due date (UTC).";
+        }
         const date = capaDate.format(new Date(data.due_date));
         if (!window.confirm(`Create a ${data.type} action for ${report.item_id}, assigned to ${data.owner} and due ${date}?`)) return;
         const url = `/api/v1/ncrs/${encodeURIComponent(report.ncr_id)}/capas`;
@@ -116,10 +119,17 @@ function createCapaDialog(dialog, onResult) {
     const type = form.elements.type;
     const due = form.elements.due_date;
     function updateLimit() {
-        due.disabled = !type.value;
-        due.min = report.approved_at.slice(0, 10);
+        due.min = [report.approved_at.slice(0, 10), new Date().toISOString().slice(0, 10)].sort().pop();
         due.max = report.due_limits[type.value] || "";
-        if (!due.max || due.value > due.max) due.value = "";
+        const expired = due.max && due.max < due.min;
+        due.disabled = !type.value || Boolean(expired);
+        if (due.disabled || due.value > due.max || due.value < due.min) due.value = "";
+        for (const submit of form.querySelectorAll('[type="submit"]')) submit.disabled = Boolean(expired);
+        if (expired) {
+            dialog.querySelector("#capa-limit").textContent =
+                "The allowed due date window has passed. Contact your quality manager.";
+            return;
+        }
         dialog.querySelector("#capa-limit").textContent = due.max
             ? `From ${capaDate.format(new Date(due.min))} to ${capaDate.format(new Date(due.max))} (UTC).`
             : "Select a type to see the allowed dates.";

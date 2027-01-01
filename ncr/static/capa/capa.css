@@ -4,21 +4,6 @@ body:not([data-view="pending"]) .queue-only {
     display: none;
 }
 
-.implementation-time {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    accent-color: var(--accent);
-}
-
-#implementation-date[hidden] + div {
-    grid-column: 1 / -1;
-}
-
 .capa-filters {
     grid-template-columns: minmax(0, 1fr) 9rem 9rem 10rem 10rem;
     gap: 0.625rem;

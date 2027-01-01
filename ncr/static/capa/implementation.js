@@ -1,26 +1,13 @@
 function createImplementationDialog(dialog, onResult) {
     let report, action;
-    const implementedNow = dialog.querySelector("#implemented-now");
-    const dateField = dialog.querySelector("#implementation-date");
-    function updateImplementationTime() {
-        dateField.hidden = implementedNow.checked;
-        form.elements.implemented_at.disabled = implementedNow.checked;
-    }
-    implementedNow.addEventListener("change", updateImplementationTime);
-
     const form = bindCapaForm(dialog, async data => {
         data.evidence_ref = data.evidence_ref.trim();
         if (!data.evidence_ref) return "Enter an evidence reference.";
-        const when = data.implemented_at ? new Date(data.implemented_at) : new Date();
-        if (when < new Date(report.approved_at) || when > new Date()) {
-            return "Implementation must be between RCA approval and now.";
-        }
         const last = report.capas.filter(item => item.can_implement).length === 1;
         const prompt = last
             ? "This is the last outstanding action. Implementation moves this NCR to verification and prevents adding more CAPAs. Continue?"
             : "Mark this action as implemented?";
         if (!window.confirm(prompt)) return;
-        data.implemented_at = when.toISOString();
         const url = `/api/v1/capas/${encodeURIComponent(action.capa_id)}/implement`;
         const { status, result } = await postNcrData(url, data);
         if (status !== 200 || !result.effectiveness_check_due) {
@@ -35,7 +22,6 @@ function createImplementationDialog(dialog, onResult) {
         report = selected;
         action = capa;
         form.reset();
-        updateImplementationTime();
         form.querySelector(".form-error").textContent = "";
         form.querySelector("#implementation-title").textContent =
             action.status === "in_progress" ? "Reimplement CAPA" : "Implement CAPA";

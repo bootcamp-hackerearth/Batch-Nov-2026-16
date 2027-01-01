@@ -210,9 +210,12 @@ window.addEventListener("pageshow", event => {
     }
 });
 loadReports().then(() => {
-    const target = document.getElementById(location.hash.slice(1));
-    if (target && reportRows.contains(target)) {
-        target.querySelector("details").open = true;
-        target.scrollIntoView({ block: "nearest" });
-    }
+    const action = requestedAction();
+    if (!action) return;
+    const report = reports.find(row => "ncr-" + row.ncr_id === action.target.id);
+    if (!report) return;
+    if (action.start === "capa" && report.can_add_capa) openCapa(report, users);
+    else if (action.start === "rca" && (queue || report.rca_status === "needs_revision")) openRca(report);
+    else if (action.start === "review" && report.rca_status === "pending") openReview(report);
+    else action.target.querySelector("details").open = true;
 });

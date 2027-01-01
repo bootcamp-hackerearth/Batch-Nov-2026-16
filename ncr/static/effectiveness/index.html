@@ -8,6 +8,8 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../capa/capa.css">
+    <link rel="stylesheet" href="../css/shell.css">
+    <script src="../shell.js" defer></script>
     <script src="../ncr.js" defer></script>
     <script src="../report-list.js" defer></script>
     <script src="../rca/details.js" defer></script>
@@ -17,64 +19,7 @@
     <script src="reports.js" defer></script>
 </head>
 <body class="ncr-page capa-page checks-page">
-    <header class="sidebar">
-        <a class="brand" href="../index.html" aria-label="NCR and CAPA overview">
-            <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M6 2h13l8 8v18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="white" stroke="none"/>
-                <path d="M19 2v8h8" fill="#91b6ff" stroke="none"/>
-                <path d="M10 15h11M10 20h11M10 25h6" stroke="#315cda"/>
-            </svg>
-            NCR &amp; CAPA
-        </a>
-        <nav class="nav" aria-label="Main">
-            <a class="nav-link" href="../index.html#notifications">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/>
-                </svg>
-                Notifications
-            </a>
-            <a class="nav-link" href="../ncr-details/index.html">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/>
-                </svg>
-                NCR
-            </a>
-            <a class="nav-link" href="../containment/index.html">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3ZM9 11h6"/>
-                </svg>
-                Containment
-            </a>
-            <a class="nav-link" href="../rca/index.html">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="10" cy="10" r="7"/>
-                    <path d="m15 15 6 6"/>
-                </svg>
-                Root Cause Analysis
-            </a>
-            <a class="nav-link" href="../capa/index.html">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="8" y="2" width="8" height="4" rx="1"/>
-                    <path d="M8 4H4v18h16V4h-4M8 11h8M8 16h5"/>
-                </svg>
-                CAPA
-            </a>
-            <a class="nav-link" href="index.html" aria-current="page">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/>
-                    <circle cx="12" cy="12" r="5"/>
-                    <circle cx="12" cy="12" r="1"/>
-                </svg>
-                Effectiveness check
-            </a>
-            <a class="nav-link" href="../audit/index.html">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/>
-                </svg>
-                Audit log
-            </a>
-        </nav>
-    </header>
+    <aside data-section="checks"></aside>
 
     <main>
         <div class="page-bar">Non-conformance &amp; CAPA management</div>
