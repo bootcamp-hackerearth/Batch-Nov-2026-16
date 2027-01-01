@@ -48,6 +48,13 @@ Open [the dashboard](http://127.0.0.1:5000/static/index.html). Flask serves the 
 4. Open [Pending Approval](http://127.0.0.1:5000/static/rca/index.html?view=approval) and approve as `QE002`. A quality engineer who reported the NCR cannot approve its analysis.
 5. Add a corrective action to introduce independent offset verification. Assign `DO001` and choose a due date within 30 days of approval. When the action is complete, record implementation with a work order or inspection reference.
 
+6. When the 90-day check is due, open [Pending Verification](http://127.0.0.1:5000/static/effectiveness/index.html?view=verification) and record the result with supporting evidence as the owner. An ineffective result requires a revised investigation.
+7. Open [Ready to close](http://127.0.0.1:5000/static/ncr-details/index.html?filter=ready). Select **Close NCR** in the Action column, review the evidence, choose the quality manager and enter the closing note. Confirm to close the verified CAPAs and the NCR together.
+
+The dashboard links to active reports, overdue actions, reports ready for closure and repeated NCRs. The **Repeats** tab in NCR groups reports by item and cause over 180 days. Searching matches a group and keeps the other occurrences visible for comparison. The short NCR reference shows the first eight UUID characters. Open the record for its full ID.
+
+In [Notifications](http://127.0.0.1:5000/static/notifications/index.html), select a recipient to review alerts. The browser remembers that selection. Opening an alert marks it read for that recipient. Reading an alert does not complete the work. Existing installations must run the migration above to add notification read timestamps.
+
 The demo uses user IDs supplied in requests. The API checks active accounts and roles. Selecting an ID does not authenticate a user.
 
 ## API reference
@@ -82,9 +89,10 @@ A successful request returns HTTP 201 with an `ncr_id` and status `open`. Use a 
 | `/ncrs/{ncr}/rca` | `method`, `problem_statement`, `cause_chain` (array), `root_cause_category`, `actor_id` | 201 · investigating |
 | `/ncrs/{ncr}/rca/approve` | `approver_id` | 200 · NCR status |
 | `/ncrs/{ncr}/capas` | `type`, `action`, `owner`, `due_date` (YYYY-MM-DD), `actor_id` | 201 · CAPA ID |
-| `/capas/{capa}/implement` | `implemented_at` (ISO timestamp), `evidence_ref`, `actor_id` | 200 · effectiveness check due date |
+| `/capas/{capa}/implement` | `evidence_ref`, `actor_id` | 200 · effectiveness check due date |
 | `/capas/{capa}/effectiveness` | `result`, `evidence_ref`, `actor_id` | 200 · CAPA status |
 | `/ncrs/{ncr}/close` | `closing_note`, `actor_id` | 200 · closed |
+| `/notifications/read` | `actor_id`, boolean `read` and `notification_id`, or `read=true` and `all=true` | 200 · updated |
 
 ### Lists and reports
 
@@ -93,20 +101,22 @@ A successful request returns HTTP 201 with an `ncr_id` and status `open`. Use a 
 | `/items` | Item IDs, descriptions and families |
 | `/ncrs` | NCRs, newest detection first |
 | `/reports/ncr-count` | Total NCR count |
+| `/users` | Active demo users, roles and unread counts |
+| `/reports/register` | NCR details, linked actions, deadlines and closure eligibility |
 | `/reports/containment?view=pending` | Outstanding containment actions. Use `view=history` for completed actions. |
 | `/reports/rca` | Reports, root cause analyses, users and eligible approvers |
 | `/reports/repeats?days=180` | Repeated item and root cause combinations |
 | `/reports/overdue` | Late containment and overdue CAPAs |
 | `/notifications?actor_id=QM001` | In-app alerts for the selected user |
 
-If your checkout includes the CAPA and effectiveness screens, both use `GET /reports/capa`. The optional audit screen uses `GET /reports/audit`, `GET /reports/audit/{ncr}` and `GET /reports/audit.csv`. Run `python -m flask --app ncr.app routes` to check which routes are available in your checkout.
+The CAPA and effectiveness screens use `GET /reports/capa`. The audit screen uses `GET /reports/audit`, `GET /reports/audit/{ncr}` and `GET /reports/audit.csv`. Run `python -m flask --app ncr.app routes` to check which routes are available in your checkout.
 
 ## Validation and deadlines
 
-- **Intake and containment.** Final inspection requires a lot UUID or serial number. Critical reports trigger a hold and a manager alert. Containment is due within 24 hours for critical reports and 72 hours for major or minor reports. Late containment is saved and returns HTTP 422 with `"late": true`. Avoid resubmitting it.
-- **Actions.** The RCA approval date starts the 30-day corrective and 60-day preventive windows. Implementing the last outstanding action moves the NCR to `verifying`.
+- **Intake and containment.** Final inspection and all critical reports require a lot UUID or serial number. Critical reports trigger a hold and a manager alert. Containment is due within 24 hours for critical reports and 72 hours for major or minor reports. Late containment is saved and returns HTTP 422 with `"late": true`. Avoid resubmitting it.
+- **Actions.** The RCA approval date starts the 30-day corrective and 60-day preventive windows. New due dates must be today or later in UTC. The database records the implementation time on submission. Older clients may send a timestamp from today in UTC between approval and submission, but it cannot change the recorded time. Implementing the last outstanding action moves the NCR to `verifying`.
 - **Effectiveness.** Only the assigned owner can record `effective` or `not_effective` with evidence, starting 90 days after implementation. Early checks return 409. A failed check returns the NCR to investigation and requires a revised RCA, approval and reimplementation.
-- **Closure.** Only a quality manager such as `QM001` can close a verifying NCR. Each successful status change creates an audit entry.
+- **Closure.** Only a quality manager such as `QM001` can close a verifying NCR. Each newly closed CAPA and the NCR receive separate audit entries in one transaction.
 
 | Closure request | HTTP response |
 | --- | --- |
@@ -115,6 +125,8 @@ If your checkout includes the CAPA and effectiveness screens, both use `GET /rep
 | After containment, caller lacks the quality manager role | 403 |
 | Missing note, incomplete containment, missing RCA approval, no CAPAs or an unverified action | 422 |
 | Verifying NCR with all prerequisites met | 200 |
+
+Free-text descriptions, actions, RCA causes, problem statements and closing notes allow 1,200 characters each. Serial numbers and evidence references allow 160. The API trims surrounding whitespace and rejects hidden control characters.
 
 ## Tests and maintenance
 
