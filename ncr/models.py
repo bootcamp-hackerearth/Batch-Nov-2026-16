@@ -113,4 +113,5 @@ class Notification(Base):
     created_at = mapped_column(DATETIME(fsp=6), nullable=False)
     sent_at = mapped_column(DATETIME(fsp=6), nullable=True)
     status = mapped_column(Enum("pending", "sent", "failed"), nullable=False, server_default="pending")
+    read_at = mapped_column(DATETIME(fsp=6), nullable=True)
     dedup_key = mapped_column(String(180), nullable=False, unique=True)

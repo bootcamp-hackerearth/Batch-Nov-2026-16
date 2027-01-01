@@ -6,9 +6,10 @@ def run_checks(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         # Include earlier dates so a missed daily run does not lose a reminder.
         cursor.execute("""
-            SELECT ncr_id, capa_id, owner, implemented_at FROM capa
-            WHERE status = 'implemented' AND effectiveness_result IS NULL
-                AND effectiveness_check_due <= UTC_DATE() FOR UPDATE
+            SELECT c.ncr_id, c.capa_id, c.owner, c.implemented_at
+            FROM capa c JOIN ncr n ON n.ncr_id = c.ncr_id
+            WHERE n.status = 'verifying' AND c.status = 'implemented' AND c.effectiveness_result IS NULL
+                AND c.effectiveness_check_due <= UTC_DATE() FOR UPDATE
         """)
         for row in cursor.fetchall():
             notify(cursor, "effectiveness", row["owner"], row["ncr_id"],
