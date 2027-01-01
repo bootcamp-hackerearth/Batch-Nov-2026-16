@@ -48,6 +48,9 @@ def validate_ncr(data):
     if data["source"] == "final" and not lot_id and not serial_no:
         return "Final source requires a lot_id or serial_no."
     
+    if data["severity"] == "critical" and not lot_id and not serial_no:
+        return "Critical NCRs require a lot ID or serial number."
+
     if lot_id:
         try:
             UUID(lot_id)

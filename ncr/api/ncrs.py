@@ -11,12 +11,23 @@ from ncr.exceptions import (
 from ncr.intake.ncr import create_ncr, validate_ncr
 from ncr.items import list_items
 from ncr.lifecycle.transitions import close_ncr
-from ncr.notifications import get_notifications
+from ncr.notifications import get_notifications, mark_notifications
+from ncr.users import user_directory
+from ncr.validation import clean_input
 from ncr.repeats.detect import repeat_report
-from ncr.reports import capa_report, containment_report, list_ncrs, ncr_count, overdue_report, rca_report
+from ncr.reports import capa_report, containment_report, list_ncrs, ncr_count, overdue_report, rca_report, register_report
 from ncr.rca.rca import approve_rca, save_rca, validate_rca, validate_rca_approval
 
 ncr_bp = Blueprint("ncrs", __name__, url_prefix="/api/v1")
+
+@ncr_bp.get("/users")
+def get_users():
+    return user_directory(current_app.config["DB_NAME"])
+
+@ncr_bp.post("/notifications/read")
+def update_inbox():
+    mark_notifications(current_app.config["DB_NAME"], clean_input(request.get_json()))
+    return {"status": "ok"}
 
 @ncr_bp.get("/items")
 def get_items():
@@ -28,7 +39,7 @@ def get_ncrs():
 
 @ncr_bp.post("/ncrs")
 def post_ncr():
-    data = request.get_json()
+    data = clean_input(request.get_json())
     error = validate_ncr(data)
     if error:
         raise IntakeValidationError(error)
@@ -38,7 +49,7 @@ def post_ncr():
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/containment")
 def post_containment(ncr_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     error = validate_containment(data)
     if error:
         raise ContainmentValidationError(error)
@@ -50,7 +61,7 @@ def post_containment(ncr_id):
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/rca")
 def post_rca(ncr_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     error = validate_rca(data)
     if error:
         raise RCAValidationError(error)
@@ -60,7 +71,7 @@ def post_rca(ncr_id):
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/rca/approve")
 def post_approve_rca(ncr_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     error = validate_rca_approval(data)
     if error:
         raise RCAValidationError(error)
@@ -70,7 +81,7 @@ def post_approve_rca(ncr_id):
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/capas")
 def post_capa(ncr_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     error = validate_capa(data)
     if error:
         raise CAPAValidationError(error)
@@ -80,23 +91,27 @@ def post_capa(ncr_id):
 
 @ncr_bp.post("/capas/<uuid:capa_id>/implement")
 def post_implement_capa(capa_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     check_due = implement_capa(capa_id.hex, data, current_app.config["DB_NAME"])
     return {"effectiveness_check_due": check_due.isoformat()}, 200
 
 @ncr_bp.post("/capas/<uuid:capa_id>/effectiveness")
 def post_effectiveness(capa_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     status = record_effectiveness(capa_id.hex, data, current_app.config["DB_NAME"])
     return {"status": status}, 200
 
 @ncr_bp.post("/ncrs/<uuid:ncr_id>/close")
 def post_close(ncr_id):
-    data = request.get_json()
+    data = clean_input(request.get_json())
     if not isinstance(data, dict):
         raise ClosureError("Expected a JSON object.")
     close_ncr(ncr_id.hex, data.get("actor_id"), data.get("closing_note"), current_app.config["DB_NAME"])
     return {"status": "closed"}, 200
+
+@ncr_bp.get("/reports/register")
+def get_register():
+    return register_report(current_app.config["DB_NAME"])
 
 @ncr_bp.get("/reports/ncr-count")
 def get_ncr_count():

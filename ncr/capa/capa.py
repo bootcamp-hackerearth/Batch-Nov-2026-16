@@ -50,6 +50,9 @@ def add_capa(ncr_id, data, db_name):
         
         validate_due_date(data["type"], due_date, rca["approved_at"])
 
+        if due_date < ncr["recorded_at"].date():
+            raise CAPAValidationError("due_date cannot be in the past (UTC).")
+
         owner = require_user(cursor, data["owner"])
         actor = require_user(cursor, data.get("actor_id"))
         # Only the first CAPA changes the NCR status.
@@ -111,7 +114,7 @@ def parse_implemented_at(value):
 
 def implement_capa(capa_id, data, db_name):
     evidence = validate_evidence(data)
-    implemented_at = parse_implemented_at(data.get("implemented_at"))
+    supplied = parse_implemented_at(data["implemented_at"]) if "implemented_at" in data else None
 
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
         capa = get_capa_for_update(cursor, capa_id)
@@ -123,9 +126,12 @@ def implement_capa(capa_id, data, db_name):
         rca = get_rca_approval(cursor, capa["ncr_id"])
         if not rca or rca["status"] != "approved" or not rca["approved_at"]:
             raise CAPAValidationError("An approved RCA is required.", "RCA_NOT_APPROVED")
-        # Do not start the 90-day clock before approval or from a future date.
-        if not rca["approved_at"] <= implemented_at <= capa["recorded_at"]:
-            raise CAPAValidationError("implemented_at must be between RCA approval and now.")
+        # Older clients send a timestamp. Only the database clock starts the 90-day period.
+        implemented_at = capa["recorded_at"]
+        if (rca["approved_at"] > implemented_at or
+                supplied and (supplied.date() != implemented_at.date() or
+                              not rca["approved_at"] <= supplied <= implemented_at)):
+            raise CAPAValidationError("implemented_at must be today (UTC), after approval and no later than now.")
         
         actor = require_user(cursor, data.get("actor_id"))
         cursor.execute("""
