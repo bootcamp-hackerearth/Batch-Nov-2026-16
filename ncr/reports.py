@@ -3,6 +3,7 @@ from datetime import timedelta
 from uuid import UUID
 from ncr.config import CORRECTIVE_DUE_DAYS, PREVENTIVE_DUE_DAYS, connect_db
 from ncr.containment.hold import containment_due
+from ncr.lifecycle.closure import verified_effective
 
 def list_ncrs(db_name):
     with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
@@ -181,3 +182,59 @@ def overdue_report(db_name):
         row["due_date"] = row["due_date"].isoformat()
         
     return {"late_containment": late, "overdue_capas": actions}
+
+
+def register_report(db_name):
+    """Build the dashboard and register from one snapshot, including all sibling actions."""
+    with connect_db(db_name) as connection, connection.cursor(dictionary=True) as cursor:
+        cursor.execute("""
+            SELECT n.ncr_id, n.item_id, i.description AS item_name, n.source, n.description,
+                   n.severity, n.status, n.detected_by, n.detected_at, n.quantity, n.lot_id, n.serial_no,
+                   n.closed_at, n.closed_by, n.closing_note, c.action AS containment, c.done_at,
+                   c.owner, c.lot_hold, r.status AS rca_status, r.approved_at, r.approved_by,
+                   r.problem_statement, r.root_cause_category, r.cause_chain, UTC_TIMESTAMP(6) AS now_utc
+            FROM ncr n JOIN item_master i ON i.item_id = n.item_id
+            LEFT JOIN containment c ON c.ncr_id = n.ncr_id
+            LEFT JOIN rca r ON r.ncr_id = n.ncr_id
+            ORDER BY n.detected_at DESC, n.ncr_id DESC
+        """)
+        reports = {row["ncr_id"]: row for row in cursor.fetchall()}
+        for row in reports.values():
+            row["capas"] = []
+        cursor.execute("""
+            SELECT ncr_id, capa_id, action, type, owner, due_date, status, implemented_at,
+                   effectiveness_check_due, effectiveness_result, evidence_ref,
+                   implementation_evidence_ref, verified_by
+            FROM capa ORDER BY due_date, capa_id
+        """)
+        for action in cursor.fetchall():
+            row = reports[action.pop("ncr_id")]
+            today = row["now_utc"].date()
+            action["overdue"] = action["status"] in ("open", "in_progress") and action["due_date"] < today
+            action["can_verify"] = bool(row["status"] == "verifying" and action["status"] == "implemented"
+                                        and action["effectiveness_check_due"] and action["effectiveness_check_due"] <= today)
+            action["capa_id"] = str(UUID(action["capa_id"]))
+            for key in ("due_date", "effectiveness_check_due"):
+                if action[key]:
+                    action[key] = action[key].isoformat()
+            if action["implemented_at"]:
+                action["implemented_at"] = action["implemented_at"].isoformat() + "Z"
+            row["capas"].append(action)
+
+    for row in reports.values():
+        row["ncr_id"] = str(UUID(row["ncr_id"]))
+        if row["lot_id"]:
+            row["lot_id"] = str(UUID(row["lot_id"]))
+        if row["cause_chain"]:
+            row["cause_chain"] = json.loads(row["cause_chain"])
+        due = containment_due(row["severity"], row["detected_at"])
+        row["containment_due"] = due.isoformat() + "Z"
+        now = row.pop("now_utc")
+        row["late_hold"] = row["status"] == "open" and now > due
+        row["can_close"] = bool(row["status"] == "verifying" and row["done_at"]
+                                and row["rca_status"] == "approved" and row["approved_at"] and row["approved_by"]
+                                and row["capas"] and all(map(verified_effective, row["capas"])))
+        for key in ("detected_at", "closed_at", "approved_at", "done_at"):
+            if row[key]:
+                row[key] = row[key].isoformat() + "Z"
+    return list(reports.values())

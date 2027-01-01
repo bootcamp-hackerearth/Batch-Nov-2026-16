@@ -1,6 +1,10 @@
 from ncr.exceptions import ClosureError
 from ncr.users import require_user
 
+def verified_effective(action):
+    return (action["status"] in ("verified", "closed") and action["effectiveness_result"] == "effective"
+            and bool((action["evidence_ref"] or "").strip()))
+
 def verify_closure(cursor, ncr, actor, note):
     manager = require_user(cursor, actor, "quality_manager")
     if not isinstance(note, str) or not note.strip():
@@ -24,7 +28,8 @@ def verify_closure(cursor, ncr, actor, note):
 
     # A missing result is different from an effective result, even after implementation.
     cursor.execute("""
-        SELECT status, effectiveness_result, evidence_ref FROM capa WHERE ncr_id = %s FOR UPDATE
+        SELECT capa_id, status, effectiveness_result, evidence_ref FROM capa
+        WHERE ncr_id = %s ORDER BY capa_id FOR UPDATE
     """, (ncr_id,))
     actions = cursor.fetchall()
 
@@ -32,8 +37,7 @@ def verify_closure(cursor, ncr, actor, note):
         raise ClosureError("At least one verified CAPA is required.", "CAPA_REQUIRED")
     
     for action in actions:
-        if (action["status"] not in ("verified", "closed") or action["effectiveness_result"] != "effective"
-                or not (action["evidence_ref"] or "").strip()):
+        if not verified_effective(action):
             raise ClosureError("Every CAPA must be verified effective with evidence.", "CAPA_UNVERIFIED")
         
-    return manager
+    return manager, actions

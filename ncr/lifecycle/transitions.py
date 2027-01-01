@@ -31,10 +31,17 @@ def change_status(cursor, ncr, new_status, actor, closing_note=None):
     # Open and already closed NCRs are state conflicts. For work in progress,
     # report the specific authorization or prerequisite failure before the state check.
     if new_status == "closed" and ncr["status"] not in ("open", "closed"):
-        actor = verify_closure(cursor, ncr, actor, closing_note)
+        actor, actions = verify_closure(cursor, ncr, actor, closing_note)
 
     validate_transition(ncr["status"], new_status)
     if new_status == "closed":
+        # All rows have been locked and checked. Keep the audit entries in the same transaction.
+        for action in actions:
+            if action["status"] == "verified":
+                cursor.execute("UPDATE capa SET status = 'closed' WHERE capa_id = %s", (action["capa_id"],))
+                log_capa_transition(cursor, {
+                    "capa_id": action["capa_id"], "capa_status": "verified", "recorded_at": ncr["recorded_at"]
+                }, "closed", actor)
         cursor.execute("""
             UPDATE ncr SET closing_note = %s, closed_by = %s, closed_at = %s WHERE ncr_id = %s
         """, (closing_note.strip(), actor, ncr["recorded_at"], ncr["ncr_id"]))
