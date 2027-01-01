@@ -66,6 +66,23 @@ form.addEventListener("submit", async (event) => {
             message.textContent += " Containment deadline exceeded.";
         }
 
+        if (result.status === "contained") {
+            
+
+            const rcaLink = document.createElement("a");
+
+            rcaLink.href =
+                `/rca?ncr_id=${encodeURIComponent(result.ncr_id)}`;
+
+            rcaLink.className =
+                "btn btn-outline-primary btn-sm d-table mt-2";
+
+            rcaLink.textContent = "Perform RCA";
+
+            message.appendChild(rcaLink);
+        }
+
+
         form.reset();
 
     } catch (error) {

@@ -59,6 +59,10 @@ def create_app(test_config=None):
     def containment_page():
         return app.send_static_file("containment.html")
 
+    @app.route("/rca")
+    def rca_page():
+        return app.send_static_file("rca.html")
+
     return app
 
 
