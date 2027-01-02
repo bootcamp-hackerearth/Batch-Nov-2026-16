@@ -63,6 +63,10 @@ def create_app(test_config=None):
     def rca_page():
         return app.send_static_file("rca.html")
 
+    @app.route("/rca/approve")
+    def rca_approval_page():
+        return app.send_static_file("rca_approval.html")
+
     return app
 
 

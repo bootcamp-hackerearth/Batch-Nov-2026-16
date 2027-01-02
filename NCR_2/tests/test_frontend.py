@@ -52,3 +52,18 @@ def test_rca_page():
     assert response.status_code == 200
     assert b'id="rcaForm"' in response.data
     assert client.get("/static/js/rca.js").status_code == 200  
+
+def test_rca_approval_page():
+    app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
+    })
+
+    client = app.test_client()
+    response = client.get("/rca/approve")
+
+    assert response.status_code == 200
+    assert b'id="rcaApprovalForm"' in response.data
+    assert client.get(
+        "/static/js/rca_approval.js"
+    ).status_code == 200    

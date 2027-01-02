@@ -75,6 +75,18 @@ form.addEventListener("submit", async (event) => {
         message.textContent =
             `RCA saved successfully. NCR ID: ${result.ncr_id}. Pending approval.`;
 
+        const approvalLink = document.createElement("a");
+
+        approvalLink.href =
+            `/rca/approve?ncr_id=${encodeURIComponent(result.ncr_id)}`;
+
+        approvalLink.className =
+            "btn btn-outline-primary btn-sm d-table mt-2";
+
+        approvalLink.textContent = "Review and Approve RCA";
+
+        message.appendChild(approvalLink);    
+
         form.reset();
 
     } catch (error) {
